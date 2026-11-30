@@ -771,15 +771,12 @@ class _SessionBody extends ConsumerWidget {
             orElse: () => snapshot.roster.first,
           );
     final face = playerFaceFor(player.avatarIndex);
-    final color = playerColorFor(
-      snapshot.roster.indexWhere((item) => item.id == player.id),
-    );
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(face.icon, color: color, size: 32),
+          ClipOval(child: PlayerFaceImage(face: face, size: 32)),
           const SizedBox(width: AppSpacing.sm),
           Flexible(
             child: Text(
@@ -952,9 +949,11 @@ class _PauseEditorState extends ConsumerState<_PauseEditor> {
                     widget.roster[index].id,
                     widget.roster[index].avatarIndex + 1,
                   ),
-                  icon: Icon(
-                    playerFaceFor(widget.roster[index].avatarIndex).icon,
-                    color: playerColorFor(index),
+                  icon: ClipOval(
+                    child: PlayerFaceImage(
+                      face: playerFaceFor(widget.roster[index].avatarIndex),
+                      size: 28,
+                    ),
                   ),
                   constraints: const BoxConstraints(
                     minWidth: AppTouch.minimum,

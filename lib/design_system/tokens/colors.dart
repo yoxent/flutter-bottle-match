@@ -3,10 +3,16 @@ import 'package:flutter/material.dart';
 /// Party-game palette. Widgets use these tokens instead of raw color values.
 abstract final class AppColors {
   static const background = Color(0xFF33157C);
+
+  /// Christmas theme page backdrop.
+  static const christmasBackground = Color(0xFF1A0C3B);
   static const card = Color(0xFF3B1764);
   static const cream = Color(0xFFFFF7E8);
   static const creamMuted = Color(0xFFD8C7E8);
   static const ink = Color(0xFF1A0530);
+
+  /// Primary image-button label on the yellow plate.
+  static const primaryButtonLabel = Color(0xFF5D2112);
   static const hotPink = Color(0xFFFF2E8A);
   static const cyan = Color(0xFF2DE2E6);
   static const electricBlue = Color(0xFF3D5AFE);

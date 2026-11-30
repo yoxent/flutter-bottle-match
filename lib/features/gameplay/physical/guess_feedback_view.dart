@@ -24,7 +24,7 @@ class GuessFeedbackView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final guesser = _guesser(snapshot);
+    final face = _guesserFace(snapshot);
     final board = snapshot.board!;
     final correct = board.guesses.last.correct;
     final total = board.target.length;
@@ -39,8 +39,7 @@ class GuessFeedbackView extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 300),
                 child: _ResultCard(
-                  icon: guesser.icon,
-                  color: guesser.color,
+                  face: face,
                   correct: correct,
                   total: total,
                   onNext: onNext,
@@ -54,7 +53,7 @@ class GuessFeedbackView extends StatelessWidget {
   }
 }
 
-({IconData icon, Color color}) _guesser(MatchSnapshot snapshot) {
+PlayerFace _guesserFace(MatchSnapshot snapshot) {
   final length = snapshot.roundOrder.length;
   final next = snapshot.currentPlayerIndex ?? 0;
   final index = length == 0 ? 0 : (next - 1 + length) % length;
@@ -65,23 +64,18 @@ class GuessFeedbackView extends StatelessWidget {
   final player = rosterIndex < 0
       ? snapshot.roster.first
       : snapshot.roster[rosterIndex];
-  return (
-    icon: playerFaceFor(player.avatarIndex).icon,
-    color: playerColorFor(rosterIndex < 0 ? 0 : rosterIndex),
-  );
+  return playerFaceFor(player.avatarIndex);
 }
 
 class _ResultCard extends StatelessWidget {
   const _ResultCard({
-    required this.icon,
-    required this.color,
+    required this.face,
     required this.correct,
     required this.total,
     required this.onNext,
   });
 
-  final IconData icon;
-  final Color color;
+  final PlayerFace face;
   final int correct;
   final int total;
   final VoidCallback onNext;
@@ -145,33 +139,23 @@ class _ResultCard extends StatelessWidget {
             ),
           ),
         ),
-        _GuesserMark(icon: icon, color: color, size: _avatar),
+        _GuesserMark(face: face, size: _avatar),
       ],
     );
   }
 }
 
 class _GuesserMark extends StatelessWidget {
-  const _GuesserMark({
-    required this.icon,
-    required this.color,
-    required this.size,
-  });
+  const _GuesserMark({required this.face, required this.size});
 
-  final IconData icon;
-  final Color color;
+  final PlayerFace face;
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
+    return DecoratedBox(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: AppColors.cream,
-        border: Border.all(color: AppColors.ink, width: 2.5),
         boxShadow: [
           BoxShadow(
             color: AppColors.ink.withValues(alpha: 0.55),
@@ -180,7 +164,9 @@ class _GuesserMark extends StatelessWidget {
           ),
         ],
       ),
-      child: Icon(icon, color: color, size: size * 26 / 46),
+      child: ClipOval(
+        child: PlayerFaceImage(face: face, size: size),
+      ),
     );
   }
 }

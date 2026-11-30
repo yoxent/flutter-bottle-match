@@ -1,3 +1,5 @@
+import 'background_theme.dart';
+
 /// Local presentation preferences. These are not match rules.
 class AppSettings {
   const AppSettings({
@@ -7,11 +9,13 @@ class AppSettings {
     this.masterVolume = defaultVolume,
     this.bgmVolume = defaultVolume,
     this.sfxVolume = defaultVolume,
+    this.backgroundTheme = BackgroundTheme.christmas,
   });
 
   /// The GDD requires separate controls and does not specify defaults.
   /// Sound and haptics start on; reduced motion starts off.
   /// Each volume starts at 70% and moves in steps of 5.
+  /// The backdrop starts as Christmas while that theme is the active art pass.
   static const volumeStep = 5;
   static const defaultVolume = 70;
 
@@ -23,6 +27,7 @@ class AppSettings {
   final int masterVolume;
   final int bgmVolume;
   final int sfxVolume;
+  final BackgroundTheme backgroundTheme;
 
   static int snapVolume(int value) {
     final clamped = value.clamp(0, 100);
@@ -36,6 +41,7 @@ class AppSettings {
     int? masterVolume,
     int? bgmVolume,
     int? sfxVolume,
+    BackgroundTheme? backgroundTheme,
   }) {
     return AppSettings(
       soundEnabled: soundEnabled ?? this.soundEnabled,
@@ -44,6 +50,7 @@ class AppSettings {
       masterVolume: masterVolume ?? this.masterVolume,
       bgmVolume: bgmVolume ?? this.bgmVolume,
       sfxVolume: sfxVolume ?? this.sfxVolume,
+      backgroundTheme: backgroundTheme ?? this.backgroundTheme,
     );
   }
 
@@ -55,7 +62,8 @@ class AppSettings {
         reducedMotion == other.reducedMotion &&
         masterVolume == other.masterVolume &&
         bgmVolume == other.bgmVolume &&
-        sfxVolume == other.sfxVolume;
+        sfxVolume == other.sfxVolume &&
+        backgroundTheme == other.backgroundTheme;
   }
 
   @override
@@ -66,5 +74,6 @@ class AppSettings {
     masterVolume,
     bgmVolume,
     sfxVolume,
+    backgroundTheme,
   );
 }

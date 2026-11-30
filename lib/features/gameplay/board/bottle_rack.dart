@@ -11,14 +11,16 @@ import 'bottle_faces.dart';
 import 'milk_bottle.dart';
 import 'shelf_rack.dart';
 
-/// The shared arrangement. A drag onto another bottle swaps those two.
-/// Tapping two bottles, or Move to position, does the same swap.
+/// The shared arrangement. Tapping two bottles, or Move to position, swaps
+/// those two. When [allowDragSwap] is true, a drag onto another bottle does
+/// the same swap.
 class BottleRack extends ConsumerStatefulWidget {
   const BottleRack({
     required this.arrangement,
     required this.opening,
     required this.onSwap,
     this.hint,
+    this.allowDragSwap = false,
     super.key,
   });
 
@@ -26,6 +28,9 @@ class BottleRack extends ConsumerStatefulWidget {
   final List<int> opening;
   final void Function(int from, int to) onSwap;
   final BottleHint? hint;
+
+  /// When false, bottles only swap by tap or Move to position.
+  final bool allowDragSwap;
 
   @override
   ConsumerState<BottleRack> createState() => _BottleRackState();
@@ -113,6 +118,26 @@ class _BottleRackState extends ConsumerState<BottleRack> {
       return MilkBottle(asset: face.asset, selected: selected);
     }
 
+    final body = Semantics(
+      button: true,
+      label: label,
+      selected: selected,
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (_) => _soundSecondTap(index),
+        child: GestureDetector(
+          key: Key('bottle-position-$index'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _tap(index),
+          child: SizedBox.expand(child: tile()),
+        ),
+      ),
+    );
+
+    if (!widget.allowDragSwap) {
+      return body;
+    }
+
     return Draggable<int>(
       data: index,
       onDragEnd: (_) {
@@ -130,23 +155,7 @@ class _BottleRackState extends ConsumerState<BottleRack> {
       child: DragTarget<int>(
         onWillAcceptWithDetails: (details) => details.data != index,
         onAcceptWithDetails: (details) => widget.onSwap(details.data, index),
-        builder: (context, candidates, _) {
-          return Semantics(
-            button: true,
-            label: label,
-            selected: selected,
-            child: Listener(
-              behavior: HitTestBehavior.opaque,
-              onPointerDown: (_) => _soundSecondTap(index),
-              child: GestureDetector(
-                key: Key('bottle-position-$index'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _tap(index),
-                child: SizedBox.expand(child: tile()),
-              ),
-            ),
-          );
-        },
+        builder: (context, candidates, _) => body,
       ),
     );
   }

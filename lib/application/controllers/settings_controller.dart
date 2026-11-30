@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/models/app_settings.dart';
+import '../../domain/models/background_theme.dart';
 import '../providers.dart';
 
 final settingsControllerProvider =
@@ -28,6 +29,17 @@ class SettingsController extends AsyncNotifier<AppSettings> {
 
   Future<void> setReducedMotion(bool value) {
     return _save((current) => current.copyWith(reducedMotion: value));
+  }
+
+  Future<void> setBackgroundTheme(BackgroundTheme value) {
+    return _save((current) => current.copyWith(backgroundTheme: value));
+  }
+
+  Future<void> cycleBackgroundTheme() {
+    return _save(
+      (current) =>
+          current.copyWith(backgroundTheme: current.backgroundTheme.next),
+    );
   }
 
   Future<void> setMasterVolume(int percent) {

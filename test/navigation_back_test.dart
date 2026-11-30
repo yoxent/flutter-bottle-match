@@ -21,10 +21,10 @@ void main() {
 
     await _back(tester);
     expect(find.text('Setup'), findsOneWidget);
-    expect(find.text('New game'), findsNothing);
+    expect(find.text('Create A Match'), findsNothing);
 
     await _back(tester);
-    expect(find.text('New game'), findsOneWidget);
+    expect(find.text('Create A Match'), findsOneWidget);
     expect(find.text('Setup'), findsNothing);
   });
 
@@ -41,7 +41,7 @@ void main() {
     await _back(tester);
 
     expect(find.text('Play game'), findsOneWidget);
-    expect(find.text('New game'), findsNothing);
+    expect(find.text('Create A Match'), findsNothing);
   });
 
   testWidgets('back from a recovered match returns to recovery', (
@@ -52,7 +52,8 @@ void main() {
       matches: MemoryMatchRepository()..active = sampleMatch(),
     );
 
-    await tester.tap(find.byKey(const Key('continue-saved-match')));
+    final context = tester.element(find.byKey(const Key('new-game')));
+    GoRouter.of(context).go('/recovery');
     await tester.pumpAndSettle();
     await _tap(tester, 'resume-saved-match');
     expect(find.byKey(const Key('begin-round')), findsNothing);
@@ -67,23 +68,26 @@ void main() {
 
     expect(find.textContaining('not reshuffled'), findsOneWidget);
     expect(find.text('Players'), findsNothing);
-    expect(find.text('New game'), findsNothing);
+    expect(find.text('Create A Match'), findsNothing);
   });
 
-  testWidgets('back from settings returns home', (tester) async {
+  testWidgets('closing settings returns to the home hero', (tester) async {
     await _pump(tester);
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('settings-panel')), findsOneWidget);
 
-    await _back(tester);
+    await tester.tap(find.byKey(const Key('close-settings')));
+    await tester.pumpAndSettle();
 
-    expect(find.text('New game'), findsOneWidget);
-    expect(find.text('Settings'), findsNothing);
+    expect(find.text('Create A Match'), findsOneWidget);
+    expect(find.byKey(const Key('settings-panel')), findsNothing);
+    expect(find.byTooltip('Settings'), findsOneWidget);
   });
 
   testWidgets('back from replaced setup still returns home', (tester) async {
     await _pump(tester);
-    final context = tester.element(find.text('New game'));
+    final context = tester.element(find.text('Create A Match'));
     GoRouter.of(context).go(
       '/match',
       extra: SetupDraft(
@@ -96,7 +100,7 @@ void main() {
     expect(find.text('Players'), findsOneWidget);
     await _back(tester);
 
-    expect(find.text('New game'), findsOneWidget);
+    expect(find.text('Create A Match'), findsOneWidget);
     expect(find.text('Players'), findsNothing);
   });
 }

@@ -1,229 +1,196 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../application/audio/button_press.dart';
 import '../../application/controllers/saved_match_controller.dart';
 import '../../application/controllers/settings_controller.dart';
 import '../../core/constants/app_info.dart';
-import '../../design_system/components/buttons/game_button.dart';
+import '../../design_system/components/buttons/circle_icon_button.dart';
+import '../../design_system/components/buttons/primary_button.dart';
 import '../../design_system/components/game_page.dart';
-import '../../design_system/tokens/colors.dart';
 import '../../design_system/tokens/spacing.dart';
-import '../../design_system/tokens/typography.dart';
 import '../../domain/models/match_phase.dart';
 import '../../domain/models/match_snapshot.dart';
+import '../settings/settings_panel.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final saved = ref.watch(savedMatchProvider);
-    final settings = ref.watch(settingsControllerProvider);
-    final reduceMotion = settings.maybeWhen(
-      data: (value) => value.reducedMotion,
-      orElse: () => true,
-    );
-
-    return GamePage(
-      actions: [
-        buttonTap(
-          ref,
-          onPressed: () => context.push('/settings'),
-          child: IconButton(
-            tooltip: 'Settings',
-            onPressed: () => context.push('/settings'),
-            icon: const Icon(FLucideIcons.settings),
-            color: AppColors.cream,
-            constraints: const BoxConstraints(
-              minWidth: AppTouch.minimum,
-              minHeight: AppTouch.minimum,
-            ),
-          ),
-        ),
-      ],
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: saved.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) => _StatusMessage(
-                title: 'Saved match unavailable',
-                body: '$error',
-              ),
-              data: (snapshot) =>
-                  _HomeContent(snapshot: snapshot, reduceMotion: reduceMotion),
-            ),
-          ),
-          const Padding(
-            padding: EdgeInsets.only(top: AppSpacing.sm),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: _AppVersion(),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HomeContent extends StatefulWidget {
-  const _HomeContent({required this.snapshot, required this.reduceMotion});
-
-  final MatchSnapshot? snapshot;
-  final bool reduceMotion;
+  static const _iconAsset = 'assets/images/appicon.png';
 
   @override
-  State<_HomeContent> createState() => _HomeContentState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeContentState extends State<_HomeContent>
+class _HomeScreenState extends ConsumerState<HomeScreen>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _entrance;
+  late final AnimationController _settingsMotion;
+  var _settingsOpen = false;
 
   @override
   void initState() {
     super.initState();
-    _entrance = AnimationController(
+    _settingsMotion = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 400),
+      duration: const Duration(milliseconds: 320),
     );
-    if (widget.reduceMotion) {
-      _entrance.value = 1;
-    } else {
-      _entrance.forward();
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant _HomeContent oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.reduceMotion && _entrance.value != 1) {
-      _entrance.value = 1;
-    }
   }
 
   @override
   void dispose() {
-    _entrance.dispose();
+    _settingsMotion.dispose();
     super.dispose();
   }
 
+  bool get _reduceMotion {
+    return ref
+        .read(settingsControllerProvider)
+        .maybeWhen(data: (value) => value.reducedMotion, orElse: () => true);
+  }
+
+  Future<void> _openSettings() async {
+    if (_settingsOpen) {
+      return;
+    }
+    setState(() => _settingsOpen = true);
+    if (_reduceMotion) {
+      _settingsMotion.value = 1;
+      return;
+    }
+    await _settingsMotion.forward();
+  }
+
+  Future<void> _closeSettings() async {
+    if (!_settingsOpen) {
+      return;
+    }
+    if (_reduceMotion) {
+      _settingsMotion.value = 0;
+      if (mounted) {
+        setState(() => _settingsOpen = false);
+      }
+      return;
+    }
+    await _settingsMotion.reverse();
+    if (mounted) {
+      setState(() => _settingsOpen = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final snapshot = widget.snapshot;
-    final showContinue =
-        snapshot != null && snapshot.phase != MatchPhase.championship;
+    final saved = ref.watch(savedMatchProvider);
+    final settings = ref.watch(settingsControllerProvider);
+    final reducedMotion = settings.maybeWhen(
+      data: (value) => value.reducedMotion,
+      orElse: () => true,
+    );
 
-    return FadeTransition(
-      opacity: _entrance,
-      child: ListView(
+    return PopScope(
+      canPop: !_settingsOpen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _settingsOpen) {
+          _closeSettings();
+        }
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        clipBehavior: Clip.none,
         children: [
-          Text(AppInfo.name, style: AppTypography.display),
-          const SizedBox(height: AppSpacing.xs),
-          Text(AppInfo.tagline, style: Theme.of(context).textTheme.bodyLarge),
-          const SizedBox(height: AppSpacing.lg),
-          const _BottleColors(),
-          const SizedBox(height: AppSpacing.xl),
-          if (showContinue) ...[
-            GameButton(
-              key: const Key('continue-saved-match'),
-              label: 'Continue saved match',
-              semanticsLabel: 'Continue saved match',
-              backgroundColor: AppColors.yellow,
-              icon: FLucideIcons.play,
-              onPressed: () => context.push('/recovery'),
+          GamePage(
+            showHeaderArt: false,
+            showNavDivider: false,
+            showDanglingLights: true,
+            reducedMotion: reducedMotion,
+            actions: [
+              Opacity(
+                opacity: _settingsOpen ? 0 : 1,
+                child: IgnorePointer(
+                  ignoring: _settingsOpen,
+                  child: CircleIconButton(
+                    tooltip: 'Settings',
+                    iconAsset: CircleIconButton.settingsAsset,
+                    onPressed: _openSettings,
+                  ),
+                ),
+              ),
+            ],
+            body: saved.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, _) => Center(
+                child: Text(
+                  'Saved match unavailable\n$error',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+              ),
+              data: (snapshot) => _Hero(snapshot: snapshot),
             ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-          GameButton(
-            key: const Key('new-game'),
-            label: 'New game',
-            semanticsLabel: 'New game',
-            backgroundColor: AppColors.hotPink,
-            icon: FLucideIcons.play,
-            onPressed: () {
-              final replaceId = showContinue ? snapshot.matchId : null;
-              context.push(
-                replaceId == null
-                    ? '/match'
-                    : Uri(
-                        path: '/match',
-                        queryParameters: {'replace': replaceId},
-                      ).toString(),
-              );
-            },
           ),
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            'Shared device. No account. Players take turns on one device.',
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
+          if (_settingsOpen)
+            SettingsPanel(animation: _settingsMotion, onClose: _closeSettings),
         ],
       ),
     );
   }
 }
 
-class _AppVersion extends StatelessWidget {
-  const _AppVersion();
+class _Hero extends StatelessWidget {
+  const _Hero({required this.snapshot});
+
+  final MatchSnapshot? snapshot;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Version ${AppInfo.version}',
-      child: ExcludeSemantics(
-        child: Text(
-          AppInfo.version,
-          style: AppTypography.label,
-          textAlign: TextAlign.right,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
-    );
-  }
-}
+    final unfinished =
+        snapshot != null && snapshot!.phase != MatchPhase.championship;
+    final bottomPad = MediaQuery.paddingOf(context).bottom + AppSpacing.xxl;
 
-class _BottleColors extends StatelessWidget {
-  const _BottleColors();
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Fifteen bottle colors',
-      child: Wrap(
-        spacing: AppSpacing.xs,
-        runSpacing: AppSpacing.xs,
-        children: [
-          for (final color in PieceColors.values)
-            DecoratedBox(
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              child: const SizedBox(width: 18, height: 18),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatusMessage extends StatelessWidget {
-  const _StatusMessage({required this.title, required this.body});
-
-  final String title;
-  final String body;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        Text(title, style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: AppSpacing.sm),
-        Text(body, style: Theme.of(context).textTheme.bodyLarge),
+        IgnorePointer(
+          child: Center(
+            child: Semantics(
+              label: AppInfo.name,
+              image: true,
+              // Intrinsic app icon size — no max box or BoxFit scale.
+              child: Image.asset(
+                HomeScreen._iconAsset,
+                key: const Key('home-icon'),
+                filterQuality: FilterQuality.high,
+                excludeFromSemantics: true,
+              ),
+            ),
+          ),
+        ),
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              bottomPad,
+            ),
+            child: PrimaryButton(
+              key: const Key('new-game'),
+              label: 'Create A Match',
+              semanticsLabel: 'Create A Match',
+              onPressed: () {
+                final replaceId = unfinished ? snapshot!.matchId : null;
+                context.push(
+                  replaceId == null
+                      ? '/match'
+                      : Uri(
+                          path: '/match',
+                          queryParameters: {'replace': replaceId},
+                        ).toString(),
+                );
+              },
+            ),
+          ),
+        ),
       ],
     );
   }

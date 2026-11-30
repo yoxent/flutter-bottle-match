@@ -5,7 +5,6 @@ import '../features/gameplay/physical/physical_companion_screen.dart';
 import '../features/gameplay/physical/physical_session_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/recovery/recovery_screen.dart';
-import '../features/settings/settings_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -41,14 +40,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ),
               ),
             ],
-          ),
-          GoRoute(
-            path: 'settings',
-            name: 'settings',
-            pageBuilder: (context, state) => NoTransitionPage<void>(
-              key: state.pageKey,
-              child: const SettingsScreen(),
-            ),
           ),
           GoRoute(
             path: 'recovery',

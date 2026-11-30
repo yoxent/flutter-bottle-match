@@ -1,7 +1,7 @@
 name: flutter_bottle_match
 description: Bottle Match, a local shared-device party puzzle.
 publish_to: 'none'
-version: 1.0.0+2
+version: 1.0.1+3
 
 environment:
   sdk: ^3.12.0
@@ -34,7 +34,18 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/images/appicon.png
     - assets/images/bottles/
     - assets/images/racks/
+    - assets/images/UI/player-icons/
+    - assets/images/UI/buttons/
+    - assets/images/UI/icons/
+    - assets/images/UI/screen/
     - assets/sounds/bgm/
     - assets/sounds/sfx/
+  fonts:
+    - family: Baloo2
+      fonts:
+        - asset: assets/fonts/Baloo2.ttf
+          weight: 800
+

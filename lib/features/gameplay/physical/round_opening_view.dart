@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 
 import '../../../application/audio/button_press.dart';
+import '../../../design_system/components/buttons/circle_icon_button.dart';
 import '../../../design_system/layout/game_viewport.dart';
 import '../../../design_system/tokens/colors.dart';
 import '../../../design_system/tokens/radii.dart';
@@ -243,12 +244,15 @@ class _StageHeader extends StatelessWidget {
         Row(
           children: [
             if (onBack == null)
-              const SizedBox(width: AppTouch.minimum, height: AppTouch.minimum)
+              const SizedBox(
+                width: CircleIconButton.chromeSize,
+                height: CircleIconButton.chromeSize,
+              )
             else
-              _HeaderIcon(
+              CircleIconButton(
                 tooltip: 'Back',
-                icon: FLucideIcons.arrowLeft,
-                onPressed: onBack!,
+                iconAsset: CircleIconButton.backAsset,
+                onPressed: onBack,
               ),
             Expanded(
               child: Center(
@@ -401,8 +405,7 @@ class _PassTurn extends StatelessWidget {
       children: [
         Center(
           child: _PlayerAvatar(
-            icon: playerFaceFor(player.avatarIndex).icon,
-            color: piece,
+            face: playerFaceFor(player.avatarIndex),
             size: 72,
           ),
         ),
@@ -502,7 +505,7 @@ class _PlayerCard extends StatelessWidget {
                 children: [
                   _SeatBadge(place: place),
                   const SizedBox(width: AppSpacing.sm),
-                  _PlayerAvatar(icon: face.icon, color: piece),
+                  _PlayerAvatar(face: face),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(
@@ -546,14 +549,9 @@ class _SeatBadge extends StatelessWidget {
 }
 
 class _PlayerAvatar extends StatelessWidget {
-  const _PlayerAvatar({
-    required this.icon,
-    required this.color,
-    this.size = 46,
-  });
+  const _PlayerAvatar({required this.face, this.size = 46});
 
-  final IconData icon;
-  final Color color;
+  final PlayerFace face;
   final double size;
 
   @override
@@ -564,8 +562,6 @@ class _PlayerAvatar extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: AppColors.cream,
-        border: Border.all(color: AppColors.ink, width: 2.5),
         boxShadow: [
           BoxShadow(
             color: AppColors.ink.withValues(alpha: 0.55),
@@ -574,7 +570,9 @@ class _PlayerAvatar extends StatelessWidget {
           ),
         ],
       ),
-      child: Icon(icon, color: color, size: size * 26 / 46),
+      child: ClipOval(
+        child: PlayerFaceImage(face: face, size: size),
+      ),
     );
   }
 }

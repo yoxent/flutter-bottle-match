@@ -5,30 +5,15 @@ import 'package:unity_levelplay_mediation/unity_levelplay_mediation.dart';
 import '../../core/constants/levelplay_ads.dart';
 import '../../domain/ads/match_ads.dart';
 
-/// LevelPlay banner and interstitial for one app session.
+/// LevelPlay interstitial for one app session. Banner is not shown for now.
 class LevelPlayMatchAds
     implements
         MatchAds,
         LevelPlayInitListener,
         LevelPlayInterstitialAdListener {
-  final _listeners = <void Function()>[];
   LevelPlayInterstitialAd? _interstitial;
   Completer<void>? _showDone;
-  var _bannerReady = false;
   var _starting = false;
-
-  @override
-  bool get isBannerReady => _bannerReady;
-
-  @override
-  void addListener(void Function() listener) {
-    _listeners.add(listener);
-  }
-
-  @override
-  void removeListener(void Function() listener) {
-    _listeners.remove(listener);
-  }
 
   Future<void> start({required bool testAds}) async {
     if (_starting) {
@@ -56,10 +41,6 @@ class LevelPlayMatchAds
     interstitial.setListener(this);
     _interstitial = interstitial;
     unawaited(interstitial.loadAd());
-    _bannerReady = true;
-    for (final listener in List<void Function()>.of(_listeners)) {
-      listener();
-    }
   }
 
   @override

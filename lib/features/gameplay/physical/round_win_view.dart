@@ -185,7 +185,9 @@ class _WinnerPortrait extends StatelessWidget {
                       child: SizedBox(
                         width: 104,
                         height: 104,
-                        child: Icon(face.icon, size: 64, color: AppColors.ink),
+                        child: ClipOval(
+                          child: PlayerFaceImage(face: face, size: 104),
+                        ),
                       ),
                     ),
                   ),
@@ -333,7 +335,6 @@ class _Standing extends StatelessWidget {
   Widget build(BuildContext context) {
     final player = _playerFor(snapshot, id);
     final face = playerFaceFor(player?.avatarIndex ?? 0);
-    final color = playerColorFor(_rosterIndex(snapshot, id));
     final name = visibleName(snapshot.roster, id);
     final score = snapshot.scores[id] ?? 0;
     return Semantics(
@@ -341,13 +342,10 @@ class _Standing extends StatelessWidget {
       child: ExcludeSemantics(
         child: Column(
           children: [
-            DecoratedBox(
-              decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-              child: SizedBox(
-                width: 48,
-                height: 48,
-                child: Icon(face.icon, color: _iconOn(color), size: 28),
-              ),
+            SizedBox(
+              width: 48,
+              height: 48,
+              child: ClipOval(child: PlayerFaceImage(face: face, size: 48)),
             ),
             const SizedBox(height: AppSpacing.xxs),
             Text(
@@ -729,12 +727,6 @@ Player? _playerFor(MatchSnapshot snapshot, String? id) {
 int _rosterIndex(MatchSnapshot snapshot, String? id) {
   final index = snapshot.roster.indexWhere((player) => player.id == id);
   return index < 0 ? 0 : index;
-}
-
-Color _iconOn(Color background) {
-  return ThemeData.estimateBrightnessForColor(background) == Brightness.dark
-      ? AppColors.cream
-      : AppColors.ink;
 }
 
 double _lerp(double a, double b, double t) => a + (b - a) * t;

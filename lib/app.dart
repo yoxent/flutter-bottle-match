@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 
-import 'ads/ad_banner.dart';
 import 'application/audio/game_audio.dart';
 import 'application/controllers/settings_controller.dart';
 import 'application/router.dart';
 import 'core/constants/app_info.dart';
-import 'design_system/components/bubble_field.dart';
+import 'design_system/components/app_background.dart';
 import 'design_system/themes/app_theme.dart';
+import 'domain/models/background_theme.dart';
 
 class ColorfulBottleMatchApp extends ConsumerWidget {
   const ColorfulBottleMatchApp({super.key});
@@ -17,9 +17,15 @@ class ColorfulBottleMatchApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     ref.watch(gameAudioProvider);
-    final reducedMotion = ref
-        .watch(settingsControllerProvider)
-        .maybeWhen(data: (value) => value.reducedMotion, orElse: () => true);
+    final settings = ref.watch(settingsControllerProvider);
+    final reducedMotion = settings.maybeWhen(
+      data: (value) => value.reducedMotion,
+      orElse: () => true,
+    );
+    final backgroundTheme = settings.maybeWhen(
+      data: (value) => value.backgroundTheme,
+      orElse: () => BackgroundTheme.christmas,
+    );
     return MaterialApp.router(
       title: AppInfo.name,
       debugShowCheckedModeBanner: false,
@@ -31,27 +37,15 @@ class ColorfulBottleMatchApp extends ConsumerWidget {
         final page = child ?? const SizedBox.shrink();
         return FTheme(
           data: AppTheme.foruiTheme,
-          child: Column(
+          child: Stack(
+            fit: StackFit.expand,
             children: [
-              const AdBanner(),
-              Expanded(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    BubbleField(reducedMotion: reducedMotion),
-                    Positioned.fill(
-                      child: FToaster(
-                        child: FTooltipGroup(
-                          child: MediaQuery.removePadding(
-                            context: context,
-                            removeTop: true,
-                            child: page,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              AppBackground(
+                theme: backgroundTheme,
+                reducedMotion: reducedMotion,
+              ),
+              Positioned.fill(
+                child: FToaster(child: FTooltipGroup(child: page)),
               ),
             ],
           ),

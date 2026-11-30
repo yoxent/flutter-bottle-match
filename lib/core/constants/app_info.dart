@@ -4,5 +4,5 @@ abstract final class AppInfo {
   static const tagline = 'Clear turns. Flexible goals.';
 
   /// The version name from `pubspec.yaml`, before the build number.
-  static const version = '1.0.0';
+  static const version = '1.0.1';
 }

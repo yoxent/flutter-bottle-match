@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bottle_match/app.dart';
 import 'package:flutter_bottle_match/application/providers.dart';
-import 'package:flutter_bottle_match/design_system/components/ad_banner_placeholder.dart';
 import 'package:flutter_bottle_match/design_system/components/buttons/game_switch.dart';
 import 'package:flutter_bottle_match/design_system/tokens/colors.dart';
 import 'package:flutter_bottle_match/domain/models/match_phase.dart';
@@ -10,7 +9,6 @@ import 'package:flutter_bottle_match/features/gameplay/physical/match_copy.dart'
 import 'package:flutter_bottle_match/features/gameplay/physical/player_faces.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:forui/forui.dart';
 
 import 'support/match_fixtures.dart';
 import 'support/memory_repositories.dart';
@@ -32,83 +30,13 @@ void main() {
     await tester.tap(find.byKey(const Key('player-icon-0')));
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(FLucideIcons.candyCane), findsNothing);
-    expect(find.byKey(const Key('icon-category-more-left')), findsNothing);
-    expect(find.byKey(const Key('icon-category-more-right')), findsOneWidget);
-    expect(
-      tester.getRect(find.byKey(const Key('icon-category-more-right'))).left,
-      greaterThanOrEqualTo(
-        tester.getRect(find.byKey(const Key('icon-category-scroll'))).right,
-      ),
-    );
-    await tester.drag(
-      find.byKey(const Key('icon-category-scroll')),
-      const Offset(-800, 0),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('icon-category-more-left')), findsOneWidget);
-    expect(find.byKey(const Key('icon-category-more-right')), findsNothing);
-    expect(
-      tester.getRect(find.byKey(const Key('icon-category-more-left'))).right,
-      lessThanOrEqualTo(
-        tester.getRect(find.byKey(const Key('icon-category-scroll'))).left,
-      ),
-    );
-    await tester.drag(
-      find.byKey(const Key('icon-category-scroll')),
-      const Offset(800, 0),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('icon-category-more-left')), findsNothing);
-    expect(find.byKey(const Key('icon-category-more-right')), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.byKey(const Key('icon-category-Animals'))).dx,
-      lessThan(
-        tester.getTopLeft(find.byKey(const Key('icon-category-Emoji'))).dx,
-      ),
-    );
-    expect(
-      tester.getTopLeft(find.byKey(const Key('icon-category-Emoji'))).dx,
-      lessThan(
-        tester.getTopLeft(find.byKey(const Key('icon-category-Food'))).dx,
-      ),
-    );
-    expect(
-      tester.getTopLeft(find.byKey(const Key('icon-category-bar'))).dy,
-      greaterThan(
-        tester.getBottomLeft(find.byKey(const Key('icon-category-Animals'))).dy,
-      ),
-    );
-    expect(
-      tester.getBottomLeft(find.byKey(const Key('icon-category-bar'))).dy,
-      lessThanOrEqualTo(
-        tester.getTopLeft(find.byKey(const Key('icon-grid-0'))).dy,
-      ),
-    );
-    final border =
-        tester
-                .widget<DecoratedBox>(
-                  find.byKey(const Key('icon-category-bar')),
-                )
-                .decoration
-            as BoxDecoration;
-    expect(border.border!.bottom.color.a, lessThan(1));
-    final grid = tester.getRect(find.byKey(const Key('icon-grid-0')));
+    expect(find.byKey(const Key('icon-category-scroll')), findsNothing);
+    expect(find.byKey(const Key('icon-grid')), findsOneWidget);
+    expect(playerFaces, hasLength(15));
+    final grid = tester.getRect(find.byKey(const Key('icon-grid')));
     final firstIcon = tester.getRect(find.byKey(const Key('icon-choice-0')));
     final fifthIcon = tester.getRect(find.byKey(const Key('icon-choice-4')));
     final thirdRow = tester.getRect(find.byKey(const Key('icon-choice-10')));
-    final header = tester.getRect(
-      find.byKey(const Key('icon-category-Animals')),
-    );
-    final headerBottom = tester
-        .getBottomLeft(find.byKey(const Key('icon-category-Animals')))
-        .dy;
-    final barTop = tester
-        .getTopLeft(find.byKey(const Key('icon-category-bar')))
-        .dy;
-    final barBottom = tester
-        .getBottomLeft(find.byKey(const Key('icon-category-bar')))
-        .dy;
     expect(firstIcon.top, closeTo(grid.top, 0.1));
     expect(firstIcon.width, closeTo(firstIcon.height, 0.5));
     expect(fifthIcon.width, closeTo(firstIcon.width, 0.5));
@@ -116,41 +44,16 @@ void main() {
       fifthIcon.left - firstIcon.left,
       closeTo((firstIcon.width + 8) * 4, 1),
     );
-    expect(header.left, closeTo(firstIcon.left, 0.5));
-    expect(header.width, closeTo(firstIcon.width, 0.5));
-    expect(barTop - headerBottom, closeTo(grid.top - barBottom, 1));
     expect(firstIcon.bottom, lessThanOrEqualTo(grid.bottom));
     expect(thirdRow.bottom, lessThanOrEqualTo(grid.bottom + 0.1));
     expect(grid.height, greaterThanOrEqualTo(3 * 48 + 2 * 8));
     expect(
-      tester
-          .widget<Icon>(
-            find.descendant(
-              of: find.byKey(const Key('icon-choice-3')),
-              matching: find.byType(Icon),
-            ),
-          )
-          .color,
-      PieceColors.crimson,
-    );
-    final topBefore = tester.getTopLeft(find.byType(FDialog)).dy;
-    final bottomBefore = tester.getBottomLeft(find.byType(FDialog)).dy;
-    await tester.tap(find.byKey(const Key('icon-category-Food')));
-    await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.byType(FDialog)).dy, topBefore);
-    expect(tester.getBottomLeft(find.byType(FDialog)).dy, bottomBefore);
-    await tester.scrollUntilVisible(
-      find.byIcon(FLucideIcons.candyCane),
-      48,
-      scrollable: find.descendant(
-        of: find.byKey(const Key('icon-grid-2')),
-        matching: find.byType(Scrollable),
+      find.descendant(
+        of: find.byKey(const Key('icon-choice-3')),
+        matching: find.byKey(Key('player-face-${playerFaces[3].label}')),
       ),
+      findsOneWidget,
     );
-    expect(find.byIcon(FLucideIcons.candyCane), findsOneWidget);
-    expect(find.byIcon(FLucideIcons.apple), findsWidgets);
-    await tester.tap(find.byKey(const Key('icon-category-Animals')));
-    await tester.pumpAndSettle();
 
     expect(
       tester.widget<InkWell>(find.byKey(const Key('icon-choice-1'))).onTap,
@@ -158,38 +61,14 @@ void main() {
     );
     expect(find.byKey(const Key('icon-unavailable-1')), findsOneWidget);
     expect(find.byKey(const Key('icon-unavailable-0')), findsNothing);
-    final starting = tester
-        .widget<Icon>(
-          find.descendant(
-            of: find.byKey(const Key('player-icon-0')),
-            matching: find.byType(Icon),
-          ),
-        )
-        .icon;
-    final chosen = tester
-        .widget<Icon>(
-          find.descendant(
-            of: find.byKey(const Key('icon-choice-3')),
-            matching: find.byType(Icon),
-          ),
-        )
-        .icon;
+    final starting = _faceAsset(tester, const Key('player-icon-0'));
+    final chosen = playerFaces[3].asset;
     await tester.tap(find.byKey(const Key('icon-choice-3')));
     await tester.pumpAndSettle();
-    await tester.tapAt(const Offset(8, AdBannerPlaceholder.height + 8));
+    await tester.tapAt(const Offset(8, 8));
     await tester.pumpAndSettle();
 
-    expect(
-      tester
-          .widget<Icon>(
-            find.descendant(
-              of: find.byKey(const Key('player-icon-0')),
-              matching: find.byType(Icon),
-            ),
-          )
-          .icon,
-      starting,
-    );
+    expect(_faceAsset(tester, const Key('player-icon-0')), starting);
 
     await tester.tap(find.byKey(const Key('player-icon-0')));
     await tester.pumpAndSettle();
@@ -198,31 +77,13 @@ void main() {
     await tester.tap(find.byKey(const Key('apply-player-icon')));
     await tester.pumpAndSettle();
 
-    expect(
-      tester
-          .widget<Icon>(
-            find.descendant(
-              of: find.byKey(const Key('player-icon-0')),
-              matching: find.byType(Icon),
-            ),
-          )
-          .icon,
-      chosen,
-    );
+    expect(_faceAsset(tester, const Key('player-icon-0')), chosen);
 
     await tester.tap(find.byKey(const Key('player-icon-1')));
     await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<Icon>(
-            find.descendant(
-              of: find.byKey(const Key('icon-category-Animals')),
-              matching: find.byType(Icon),
-            ),
-          )
-          .color,
-      PieceColors.tangerine,
-    );
+    expect(find.byKey(const Key('icon-grid')), findsOneWidget);
+    expect(find.byKey(const Key('icon-unavailable-3')), findsOneWidget);
+    expect(find.byKey(const Key('icon-unavailable-0')), findsNothing);
   });
 
   testWidgets('match settings steps the bottle count and can reject repeats', (
@@ -410,7 +271,7 @@ void main() {
     final matches = MemoryMatchRepository()
       ..active = sampleMatch(phase: MatchPhase.paused);
     await _pump(tester, matches);
-    expect(find.byKey(const Key('continue-saved-match')), findsOneWidget);
+    expect(find.text('Create A Match'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('new-game')));
     await tester.pumpAndSettle();
@@ -471,6 +332,13 @@ Future<void> _solveShownBoard(
     await _tap(tester, 'bottle-position-$destination');
   }
   await _tap(tester, 'check-arrangement');
+}
+
+String _faceAsset(WidgetTester tester, Key ancestor) {
+  final image = tester.widget<Image>(
+    find.descendant(of: find.byKey(ancestor), matching: find.byType(Image)),
+  );
+  return (image.image as AssetImage).assetName;
 }
 
 Color _trackColor(WidgetTester tester) {

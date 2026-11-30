@@ -1,6 +1,7 @@
 import 'package:flutter_bottle_match/application/controllers/settings_controller.dart';
 import 'package:flutter_bottle_match/application/providers.dart';
 import 'package:flutter_bottle_match/domain/models/app_settings.dart';
+import 'package:flutter_bottle_match/domain/models/background_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -18,6 +19,7 @@ void main() {
 
       final initial = await container.read(settingsControllerProvider.future);
       expect(initial.soundEnabled, isTrue);
+      expect(initial.backgroundTheme, BackgroundTheme.christmas);
 
       await container
           .read(settingsControllerProvider.notifier)
@@ -29,6 +31,11 @@ void main() {
           .setMasterVolume(73);
       expect(repository.value.masterVolume, 75);
       expect(AppSettings.snapVolume(72), 70);
+
+      await container
+          .read(settingsControllerProvider.notifier)
+          .cycleBackgroundTheme();
+      expect(repository.value.backgroundTheme, BackgroundTheme.bubble);
 
       repository.failNextSave = true;
       await expectLater(
@@ -43,6 +50,7 @@ void main() {
       );
       expect(repository.value.reducedMotion, isFalse);
       expect(repository.value.masterVolume, 75);
+      expect(repository.value.backgroundTheme, BackgroundTheme.bubble);
     },
   );
 }

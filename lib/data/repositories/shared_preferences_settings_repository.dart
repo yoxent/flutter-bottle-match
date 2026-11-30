@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/models/app_settings.dart';
+import '../../domain/models/background_theme.dart';
 import '../../domain/repositories/settings_repository.dart';
 
 class SharedPreferencesSettingsRepository implements SettingsRepository {
@@ -12,6 +13,7 @@ class SharedPreferencesSettingsRepository implements SettingsRepository {
   static const masterVolumeKey = 'settings.master_volume';
   static const bgmVolumeKey = 'settings.bgm_volume';
   static const sfxVolumeKey = 'settings.sfx_volume';
+  static const backgroundThemeKey = 'settings.background_theme';
 
   final SharedPreferences _preferences;
 
@@ -24,6 +26,9 @@ class SharedPreferencesSettingsRepository implements SettingsRepository {
       masterVolume: _volume(masterVolumeKey),
       bgmVolume: _volume(bgmVolumeKey),
       sfxVolume: _volume(sfxVolumeKey),
+      backgroundTheme: BackgroundTheme.fromStorage(
+        _preferences.getString(backgroundThemeKey),
+      ),
     );
   }
 
@@ -53,12 +58,17 @@ class SharedPreferencesSettingsRepository implements SettingsRepository {
       sfxVolumeKey,
       AppSettings.snapVolume(settings.sfxVolume),
     );
+    final themeSaved = await _preferences.setString(
+      backgroundThemeKey,
+      settings.backgroundTheme.name,
+    );
     if (!soundSaved ||
         !hapticsSaved ||
         !motionSaved ||
         !masterSaved ||
         !bgmSaved ||
-        !sfxSaved) {
+        !sfxSaved ||
+        !themeSaved) {
       throw StateError('Settings could not be saved on this device.');
     }
   }
