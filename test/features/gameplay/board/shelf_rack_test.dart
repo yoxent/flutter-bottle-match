@@ -43,6 +43,50 @@ void main() {
       closeTo(_groupCenter(tester, 4, 6), 0.5),
     );
   });
+
+  testWidgets('FittedShelfRack picks Rack_01 / 02 / 03 by count', (
+    tester,
+  ) async {
+    Future<void> pumpCount(int count) {
+      return tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 304,
+                height: 220,
+                child: FittedShelfRack(
+                  itemCount: count,
+                  itemBuilder: (context, index) =>
+                      SizedBox(key: Key('fitted-$index')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    await pumpCount(5);
+    expect(_rackAsset(tester), endsWith('Rack_01.png'));
+    expect(find.byKey(const Key('fitted-0')), findsOneWidget);
+    expect(find.byKey(const Key('fitted-4')), findsOneWidget);
+
+    await pumpCount(7);
+    expect(_rackAsset(tester), endsWith('Rack_02.png'));
+    expect(_sameRow(tester, 0, 3, prefix: 'fitted-'), isTrue);
+    expect(
+      _rect(tester, 4, prefix: 'fitted-').top,
+      greaterThan(_rect(tester, 0, prefix: 'fitted-').top),
+    );
+    expect(
+      _groupCenter(tester, 0, 3, prefix: 'fitted-'),
+      closeTo(_groupCenter(tester, 4, 6, prefix: 'fitted-'), 0.5),
+    );
+
+    await pumpCount(12);
+    expect(_rackAsset(tester), endsWith('Rack_03.png'));
+  });
 }
 
 Future<void> _pump(WidgetTester tester, int count) {
@@ -58,20 +102,39 @@ Future<void> _pump(WidgetTester tester, int count) {
   );
 }
 
-Rect _rect(WidgetTester tester, int index) {
-  return tester.getRect(find.byKey(Key('bottle-$index')));
+String _rackAsset(WidgetTester tester) {
+  final image = tester.widget<Image>(find.byType(Image));
+  final provider = image.image;
+  expect(provider, isA<AssetImage>());
+  return (provider as AssetImage).assetName;
 }
 
-bool _sameRow(WidgetTester tester, int start, int end) {
-  final top = _rect(tester, start).top;
+Rect _rect(WidgetTester tester, int index, {String prefix = 'bottle-'}) {
+  return tester.getRect(find.byKey(Key('$prefix$index')));
+}
+
+bool _sameRow(
+  WidgetTester tester,
+  int start,
+  int end, {
+  String prefix = 'bottle-',
+}) {
+  final top = _rect(tester, start, prefix: prefix).top;
   for (var index = start + 1; index <= end; index++) {
-    if ((_rect(tester, index).top - top).abs() > 0.5) {
+    if ((_rect(tester, index, prefix: prefix).top - top).abs() > 0.5) {
       return false;
     }
   }
   return true;
 }
 
-double _groupCenter(WidgetTester tester, int start, int end) {
-  return (_rect(tester, start).left + _rect(tester, end).right) / 2;
+double _groupCenter(
+  WidgetTester tester,
+  int start,
+  int end, {
+  String prefix = 'bottle-',
+}) {
+  return (_rect(tester, start, prefix: prefix).left +
+          _rect(tester, end, prefix: prefix).right) /
+      2;
 }

@@ -15,6 +15,7 @@ import '../../../domain/rules/player_names.dart';
 import '../board/bottle_count_picker.dart';
 import '../board/bottle_faces.dart';
 import '../board/milk_bottle.dart';
+import '../board/shelf_rack.dart';
 import 'gather_crew_screen.dart';
 import 'match_copy.dart';
 import 'match_setup_screen.dart';
@@ -561,85 +562,38 @@ class _ReviewBottleRack extends StatelessWidget {
 
   final int count;
 
-  static const _frameWidth = 304.0;
-  static const _horizontalPadding = 33.0;
-  static const _bottleOverlap = 28.36 * BottleArt.width / 45.0;
+  static const _bgAsset = 'assets/images/figma/bottle-rack-bg.png';
+  static const _bgWidth = 304.0;
+  static const _bgHeight = 232.0;
 
   @override
   Widget build(BuildContext context) {
-    final stride = BottleArt.width - _bottleOverlap;
-    final rowWidth = BottleArt.width + (count > 1 ? (count - 1) * stride : 0);
-    const innerWidth = _frameWidth - _horizontalPadding * 2;
-    final bottleRow = SizedBox(
-      width: rowWidth,
-      height: BottleArt.height,
-      child: Stack(
-        clipBehavior: Clip.hardEdge,
-        children: [
-          for (var i = 0; i < count; i++)
-            Positioned(
-              left: i * stride,
-              child: SizedBox(
-                width: BottleArt.width,
-                height: BottleArt.height,
-                child: MilkBottle(
-                  asset: bottleFaceFor(i).asset,
+    return Center(
+      child: SizedBox(
+        width: _bgWidth,
+        height: _bgHeight,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Image.asset(
+              _bgAsset,
+              width: _bgWidth,
+              height: _bgHeight,
+              filterQuality: FilterQuality.high,
+              excludeFromSemantics: true,
+            ),
+            FittedShelfRack(
+              itemCount: count,
+              itemBuilder: (context, index) {
+                return MilkBottle(
+                  asset: bottleFaceFor(index).asset,
                   selected: false,
-                ),
-              ),
+                );
+              },
             ),
-        ],
+          ],
+        ),
       ),
-    );
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final frameHeight = constraints.maxHeight.isFinite
-            ? constraints.maxHeight
-            : null;
-        return SizedBox(
-          width: _frameWidth,
-          height: frameHeight,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(15),
-              border: Border.all(color: AppColors.figmaRackBorder),
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  AppColors.figmaRackGradientTop,
-                  AppColors.figmaRackGradientBottom,
-                ],
-              ),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(15),
-              child: Align(
-                alignment: Alignment.center,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: _horizontalPadding,
-                  ),
-                  child: ClipRect(
-                    child: SizedBox(
-                      width: innerWidth,
-                      height: BottleArt.height,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        physics: rowWidth > innerWidth
-                            ? const ClampingScrollPhysics()
-                            : const NeverScrollableScrollPhysics(),
-                        children: [bottleRow],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 }

@@ -180,7 +180,7 @@ class ShelfBoard extends StatelessWidget {
     return _CenterPin(
       screenHeight: MediaQuery.sizeOf(context).height,
       builder: (constraints) {
-        final frame = _ShelfFrame.fit(rack, constraints, itemCount);
+        final frame = ShelfFrame.fit(rack, constraints, itemCount);
         return _PinnedRack(
           width: frame.width,
           imageCenterY: frame.imageTop + frame.imageHeight / 2,
@@ -221,8 +221,8 @@ class ShelfBoard extends StatelessWidget {
   }
 }
 
-class _ShelfFrame {
-  const _ShelfFrame({
+class ShelfFrame {
+  const ShelfFrame({
     required this.rack,
     required this.scale,
     required this.overflow,
@@ -252,7 +252,7 @@ class _ShelfFrame {
 
   double get bottleHeight => slotWidth * BottleArt.height / BottleArt.width;
 
-  factory _ShelfFrame.fit(
+  factory ShelfFrame.fit(
     ShelfRack rack,
     BoxConstraints constraints,
     int itemCount,
@@ -273,7 +273,7 @@ class _ShelfFrame {
       maxWidth / rack.width,
       maxHeight / (rack.height + overflow),
     );
-    return _ShelfFrame(
+    return ShelfFrame(
       rack: rack,
       scale: scale,
       overflow: overflow,
@@ -310,5 +310,62 @@ class _ShelfFrame {
     }
     final last = counts.length - 1;
     return (row: last, column: 0, rowCount: counts[last]);
+  }
+}
+
+/// Rack + bottles fitted into [constraints] from the parent.
+/// No screen center-pin (unlike [ShelfBoard]).
+class FittedShelfRack extends StatelessWidget {
+  const FittedShelfRack({
+    required this.itemCount,
+    required this.itemBuilder,
+    super.key,
+  });
+
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    final rack = shelfRackFor(itemCount);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final frame = ShelfFrame.fit(rack, constraints, itemCount);
+        return Align(
+          alignment: Alignment.center,
+          child: SizedBox(
+            width: frame.width,
+            height: frame.height,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: 0,
+                  top: frame.imageTop,
+                  width: frame.imageWidth,
+                  height: frame.imageHeight,
+                  child: IgnorePointer(
+                    child: Image.asset(
+                      rack.asset,
+                      fit: BoxFit.fill,
+                      filterQuality: FilterQuality.medium,
+                      excludeFromSemantics: true,
+                    ),
+                  ),
+                ),
+                for (var index = 0; index < itemCount; index++)
+                  Positioned(
+                    left: frame.leftFor(index),
+                    top: frame.topFor(index),
+                    width: frame.slotWidth,
+                    height: frame.bottleHeight,
+                    child: itemBuilder(context, index),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 }
