@@ -66,6 +66,21 @@ void main() {
     );
   });
 
+  testWidgets('match summary rack builds for fifteen bottles', (tester) async {
+    await _pump(tester, MemoryMatchRepository());
+    await _openMatchSetup(tester);
+    for (
+      var i = 0;
+      i < MatchConstraints.maxBottles - MatchConstraints.defaultBottles;
+      i++
+    ) {
+      await _tap(tester, 'more-bottles');
+    }
+    await _tap(tester, 'continue-match-setup');
+    expect(find.byKey(const Key('continue-summary')), findsOneWidget);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('match setup steps bottles and round wins', (tester) async {
     final matches = MemoryMatchRepository();
     await _pump(tester, matches);
@@ -87,7 +102,7 @@ void main() {
     await _tap(tester, 'timer-pill-seconds30');
     await _tap(tester, 'continue-match-setup');
     expect(find.byKey(const Key('continue-summary')), findsOneWidget);
-    expect(find.text('30 seconds'), findsOneWidget);
+    expect(find.text('30s'), findsOneWidget);
   });
 
   testWidgets('the first exact order scores one round win', (tester) async {

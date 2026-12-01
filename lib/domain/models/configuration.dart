@@ -19,16 +19,24 @@ enum WinRule {
 /// Optional turn timer. Off is the default.
 enum TurnTimerDuration {
   off,
-  seconds30,
-  seconds60,
-  seconds90;
+  seconds10,
+  seconds20,
+  seconds30;
 
   Duration? get limit => switch (this) {
     TurnTimerDuration.off => null,
+    TurnTimerDuration.seconds10 => const Duration(seconds: 10),
+    TurnTimerDuration.seconds20 => const Duration(seconds: 20),
     TurnTimerDuration.seconds30 => const Duration(seconds: 30),
-    TurnTimerDuration.seconds60 => const Duration(seconds: 60),
-    TurnTimerDuration.seconds90 => const Duration(seconds: 90),
   };
+}
+
+/// Reads a persisted timer name. Legacy `seconds60` / `seconds90` become 30s.
+TurnTimerDuration readTurnTimerDuration(String name, String field) {
+  if (name == 'seconds60' || name == 'seconds90') {
+    return TurnTimerDuration.seconds30;
+  }
+  return enumByName(TurnTimerDuration.values, name, field);
 }
 
 /// How the roster is ordered at the start of each round.
@@ -94,11 +102,7 @@ class MatchSettings {
       targetRoundWins: object.integer('targetRoundWins'),
       selectedPlayerId: object.optionalString('selectedPlayerId'),
       bottleCount: object.integer('bottleCount'),
-      timer: enumByName(
-        TurnTimerDuration.values,
-        object.string('timer'),
-        'timer',
-      ),
+      timer: readTurnTimerDuration(object.string('timer'), 'timer'),
       turnOrder: _readTurnOrder(object),
       rejectPreviousCombinations:
           object.optionalBool('rejectPreviousCombinations') ?? false,

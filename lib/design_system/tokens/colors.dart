@@ -15,6 +15,27 @@ abstract final class AppColors {
 
   /// Figma setup stepper count (`#ffe51c`).
   static const figmaCount = Color(0xFFFFE51C);
+
+  /// Figma match summary ticket heading (`#fff9f4`).
+  static const figmaTicketTitle = Color(0xFFFFF9F4);
+
+  /// Figma match summary fact label (`#754b57`).
+  static const figmaTicketFactLabel = Color(0xFF754B57);
+
+  /// Figma match summary fact value (`#633049`).
+  static const figmaTicketFactValue = Color(0xFF633049);
+
+  /// Figma match summary timer value (`#4f2b42`).
+  static const figmaTicketTimerValue = Color(0xFF4F2B42);
+
+  /// Figma match summary bottle rack border (`#734765`).
+  static const figmaRackBorder = Color(0xFF734765);
+
+  /// Figma match summary bottle rack gradient top (`#4a2963`).
+  static const figmaRackGradientTop = Color(0xFF4A2963);
+
+  /// Figma match summary bottle rack gradient bottom (`#241238`).
+  static const figmaRackGradientBottom = Color(0xFF241238);
   static const card = Color(0xFF3B1764);
   static const cream = Color(0xFFFFF7E8);
   static const creamMuted = Color(0xFFD8C7E8);

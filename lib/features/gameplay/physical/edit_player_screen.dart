@@ -74,9 +74,9 @@ class _EditPlayerScreenState extends ConsumerState<EditPlayerScreen> {
         .watch(settingsControllerProvider)
         .maybeWhen(
           data: (value) => value.backgroundTheme,
-          orElse: () => BackgroundTheme.figma,
+          orElse: () => BackgroundTheme.christmas,
         );
-    final figma = theme == BackgroundTheme.figma;
+    final holidayChrome = theme == BackgroundTheme.christmas;
     final seat = widget.index + 1;
     final face = playerFaceFor(_avatarIndex);
 
@@ -94,13 +94,13 @@ class _EditPlayerScreenState extends ConsumerState<EditPlayerScreen> {
               onPressed: _save,
             ),
           ),
-          SizedBox(height: figma ? _figmaActionsGap : AppSpacing.sm),
+          SizedBox(height: holidayChrome ? _figmaActionsGap : AppSpacing.sm),
           TextButton(
             key: const Key('cancel-player'),
             onPressed: () => Navigator.of(context).pop(),
             child: Text(
               'Cancel',
-              style: figma
+              style: holidayChrome
                   ? AppTypography.crewPlayerName.copyWith(color: Colors.white)
                   : AppTypography.emphasis.copyWith(color: AppColors.cream),
             ),
@@ -108,9 +108,7 @@ class _EditPlayerScreenState extends ConsumerState<EditPlayerScreen> {
         ],
       ),
       body: SingleChildScrollView(
-        child: figma
-            ? _buildFigmaBody(face)
-            : _buildDefaultBody(face),
+        child: holidayChrome ? _buildFigmaBody(face) : _buildDefaultBody(face),
       ),
     );
   }
@@ -189,10 +187,7 @@ class _EditPlayerScreenState extends ConsumerState<EditPlayerScreen> {
                 child: Hero(
                   tag: 'player-avatar-${widget.index}',
                   child: ClipOval(
-                    child: PlayerFaceImage(
-                      face: face,
-                      size: _figmaPreviewSize,
-                    ),
+                    child: PlayerFaceImage(face: face, size: _figmaPreviewSize),
                   ),
                 ),
               ),
@@ -325,8 +320,7 @@ class _MascotGrid extends StatelessWidget {
         childAspectRatio: 1,
       ),
       itemBuilder: (context, index) {
-        final taken =
-            usedAvatars.contains(index) && index != avatarIndex;
+        final taken = usedAvatars.contains(index) && index != avatarIndex;
         final selected = index == avatarIndex;
         return _MascotCell(
           key: Key('edit-mascot-$index'),

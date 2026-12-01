@@ -16,6 +16,9 @@ import '../../design_system/tokens/radii.dart';
 import '../../design_system/tokens/spacing.dart';
 import '../../domain/models/background_theme.dart';
 
+/// Flip to true to show Background theme in settings. Kept for holiday/off-season.
+const kShowBackgroundThemeSelector = false;
+
 /// Bottom sheet settings over a dimmed scrim. The close control sits where the
 /// home settings icon is.
 class SettingsPanel extends ConsumerStatefulWidget {
@@ -170,39 +173,43 @@ class _SettingsPanelState extends ConsumerState<SettingsPanel> {
                                   .setReducedMotion(enabled),
                             ),
                           ),
-                          const SizedBox(height: AppSpacing.md),
-                          SectionCard(
-                            padding: const EdgeInsets.all(AppSpacing.md),
-                            child: FSelect<BackgroundTheme>.rich(
-                              key: const Key('background-theme'),
-                              label: const Text('Background theme'),
-                              format: (theme) => theme.label,
-                              size: FTextFieldSizeVariant.lg,
-                              control: FSelectControl.lifted(
-                                value: value.backgroundTheme,
-                                onChange: (theme) {
-                                  if (theme == null) {
-                                    return;
-                                  }
-                                  _save(
-                                    () => ref
-                                        .read(
-                                          settingsControllerProvider.notifier,
-                                        )
-                                        .setBackgroundTheme(theme),
-                                  );
-                                },
+                          if (kShowBackgroundThemeSelector) ...[
+                            const SizedBox(height: AppSpacing.md),
+                            SectionCard(
+                              padding: const EdgeInsets.all(AppSpacing.md),
+                              child: FSelect<BackgroundTheme>.rich(
+                                key: const Key('background-theme'),
+                                label: const Text('Background theme'),
+                                format: (theme) => theme.label,
+                                size: FTextFieldSizeVariant.lg,
+                                control: FSelectControl.lifted(
+                                  value: value.backgroundTheme,
+                                  onChange: (theme) {
+                                    if (theme == null) {
+                                      return;
+                                    }
+                                    _save(
+                                      () => ref
+                                          .read(
+                                            settingsControllerProvider.notifier,
+                                          )
+                                          .setBackgroundTheme(theme),
+                                    );
+                                  },
+                                ),
+                                children: [
+                                  for (final theme in BackgroundTheme.values)
+                                    FSelectItem(
+                                      key: Key(
+                                        'background-theme-${theme.name}',
+                                      ),
+                                      title: Text(theme.label),
+                                      value: theme,
+                                    ),
+                                ],
                               ),
-                              children: [
-                                for (final theme in BackgroundTheme.values)
-                                  FSelectItem(
-                                    key: Key('background-theme-${theme.name}'),
-                                    title: Text(theme.label),
-                                    value: theme,
-                                  ),
-                              ],
                             ),
-                          ),
+                          ],
                           if (_error != null) ...[
                             const SizedBox(height: AppSpacing.md),
                             Text(

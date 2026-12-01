@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../application/controllers/settings_controller.dart';
+import '../../../design_system/components/buttons/circle_icon_button.dart';
 import '../../../design_system/components/buttons/primary_button.dart';
 import '../../../design_system/components/game_page.dart';
-import '../../../design_system/components/section_card.dart';
 import '../../../design_system/tokens/colors.dart';
 import '../../../design_system/tokens/spacing.dart';
 import '../../../design_system/tokens/typography.dart';
 import '../../../domain/models/configuration.dart';
 import '../../../domain/rules/match_constraints.dart';
 import 'setup_draft.dart';
-import 'setup_stepper.dart';
 
 /// Phase 2 rules: round wins, bottles, and turn timer.
-class MatchSetupScreen extends StatefulWidget {
+class MatchSetupScreen extends ConsumerStatefulWidget {
   const MatchSetupScreen({
     required this.initial,
     this.replaceMatchId,
@@ -26,16 +27,98 @@ class MatchSetupScreen extends StatefulWidget {
   final bool returnToSummary;
 
   @override
-  State<MatchSetupScreen> createState() => _MatchSetupScreenState();
+  ConsumerState<MatchSetupScreen> createState() => _MatchSetupScreenState();
 }
 
-class _MatchSetupScreenState extends State<MatchSetupScreen> {
+class _MatchSetupScreenState extends ConsumerState<MatchSetupScreen>
+    with SingleTickerProviderStateMixin {
+  static const _panelAsset = 'assets/images/figma/panel.png';
+  static const _panelTimerAsset = 'assets/images/figma/panel-timer.png';
+  static const _panelWidth = 342.0;
+  static const _panelHeight = 84.0;
+  static const _panelTimerHeight = 116.0;
+  static const _timerPillNarrowDefault =
+      'assets/images/figma/timer-pill-narrow-default.png';
+  static const _timerPillNarrowSelected =
+      'assets/images/figma/timer-pill-narrow-selected.png';
+  static const _timerPillWideDefault =
+      'assets/images/figma/timer-pill-wide-default.png';
+  static const _timerPillWideSelected =
+      'assets/images/figma/timer-pill-wide-selected.png';
+  static const _timerPillNarrowWidth = 59.0;
+  static const _timerPillWideWidth = 68.0;
+  static const _timerPillHeight = 44.0;
+  static const _timerPillMinTapHeight = 48.0;
+
   late var _target = widget.initial.settings.targetRoundWins;
   late var _bottles = widget.initial.settings.bottleCount;
   late var _timer = widget.initial.settings.timer;
 
+  late final AnimationController _entrance;
+  late final Animation<double> _row0;
+  late final Animation<double> _row1;
+  late final Animation<double> _row2;
+
+  @override
+  void initState() {
+    super.initState();
+    _entrance = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    );
+    _row0 = CurvedAnimation(
+      parent: _entrance,
+      curve: const Interval(0.0, 0.75, curve: Curves.easeOutCubic),
+    );
+    _row1 = CurvedAnimation(
+      parent: _entrance,
+      curve: const Interval(0.125, 0.875, curve: Curves.easeOutCubic),
+    );
+    _row2 = CurvedAnimation(
+      parent: _entrance,
+      curve: const Interval(0.25, 1.0, curve: Curves.easeOutCubic),
+    );
+    _applyMotionPreference();
+  }
+
+  bool get _reducedMotion {
+    return ref
+        .read(settingsControllerProvider)
+        .maybeWhen(data: (value) => value.reducedMotion, orElse: () => true);
+  }
+
+  void _applyMotionPreference() {
+    if (_reducedMotion) {
+      _entrance.value = 1;
+      return;
+    }
+    if (_entrance.value == 0 && !_entrance.isAnimating) {
+      _entrance.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _entrance.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen(settingsControllerProvider, (previous, next) {
+      final prevReduced = previous?.maybeWhen(
+        data: (value) => value.reducedMotion,
+        orElse: () => true,
+      );
+      final nextReduced = next.maybeWhen(
+        data: (value) => value.reducedMotion,
+        orElse: () => true,
+      );
+      if (prevReduced != nextReduced) {
+        _applyMotionPreference();
+      }
+    });
+
     return GamePage(
       title: 'Match Setup',
       showBack: true,
@@ -48,21 +131,19 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
       ),
       body: SingleChildScrollView(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _RuleHeader(
-              title: 'Round wins',
-              subtitle:
-                  'Choose ${MatchConstraints.minTarget}–${MatchConstraints.maxTarget} wins',
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Center(
-              child: SetupStepper(
+            _StaggeredEntrance(
+              animation: _row0,
+              translateBegin: 40,
+              child: _FigmaRuleStepper(
+                title: 'Round wins',
+                helper:
+                    'Choose ${MatchConstraints.minTarget}–${MatchConstraints.maxTarget} wins',
                 value: _target,
-                fewerLabel: 'Fewer round wins',
-                moreLabel: 'More round wins',
                 fewerKey: const Key('fewer-round-wins'),
                 moreKey: const Key('more-round-wins'),
+                fewerTooltip: 'Fewer round wins',
+                moreTooltip: 'More round wins',
                 onFewer: _target <= MatchConstraints.minTarget
                     ? null
                     : () => setState(() => _target -= 1),
@@ -71,20 +152,19 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
                     : () => setState(() => _target += 1),
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            _RuleHeader(
-              title: 'Bottles',
-              subtitle:
-                  'Choose ${MatchConstraints.minBottles}–${MatchConstraints.maxBottles} bottles',
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Center(
-              child: SetupStepper(
+            const SizedBox(height: 12),
+            _StaggeredEntrance(
+              animation: _row1,
+              translateBegin: 36,
+              child: _FigmaRuleStepper(
+                title: 'Bottles',
+                helper:
+                    'Choose ${MatchConstraints.minBottles}–${MatchConstraints.maxBottles} bottles',
                 value: _bottles,
-                fewerLabel: 'Fewer bottles',
-                moreLabel: 'More bottles',
                 fewerKey: const Key('fewer-bottles'),
                 moreKey: const Key('more-bottles'),
+                fewerTooltip: 'Fewer bottles',
+                moreTooltip: 'More bottles',
                 onFewer: _bottles <= MatchConstraints.minBottles
                     ? null
                     : () => setState(() => _bottles -= 1),
@@ -93,29 +173,13 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
                     : () => setState(() => _bottles += 1),
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            SectionCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Turn timer', style: AppTypography.emphasis),
-                  const SizedBox(height: AppSpacing.sm),
-                  Row(
-                    children: [
-                      for (final entry in TurnTimerDuration.values.indexed) ...[
-                        if (entry.$1 > 0) const SizedBox(width: AppSpacing.xs),
-                        Expanded(
-                          child: _TimerPill(
-                            key: Key('timer-pill-${entry.$2.name}'),
-                            label: _timerPillLabel(entry.$2),
-                            selected: _timer == entry.$2,
-                            onTap: () => setState(() => _timer = entry.$2),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
+            const SizedBox(height: 12),
+            _StaggeredEntrance(
+              animation: _row2,
+              translateBegin: 32,
+              child: _FigmaTimerPanel(
+                timer: _timer,
+                onSelect: (next) => setState(() => _timer = next),
               ),
             ),
           ],
@@ -157,60 +221,268 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
   }
 }
 
-class _RuleHeader extends StatelessWidget {
-  const _RuleHeader({required this.title, required this.subtitle});
+class _StaggeredEntrance extends StatelessWidget {
+  const _StaggeredEntrance({
+    required this.animation,
+    required this.translateBegin,
+    required this.child,
+  });
 
-  final String title;
-  final String subtitle;
+  final Animation<double> animation;
+  final double translateBegin;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: AppTypography.emphasis),
-        Text(subtitle, style: AppTypography.label),
-      ],
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, child) {
+        final t = animation.value;
+        return Opacity(
+          opacity: t,
+          child: Transform.translate(
+            offset: Offset(0, translateBegin * (1 - t)),
+            child: child,
+          ),
+        );
+      },
+      child: child,
     );
   }
 }
 
-class _TimerPill extends StatelessWidget {
-  const _TimerPill({
+class _FigmaRuleStepper extends StatelessWidget {
+  const _FigmaRuleStepper({
+    required this.title,
+    required this.helper,
+    required this.value,
+    required this.fewerKey,
+    required this.moreKey,
+    required this.fewerTooltip,
+    required this.moreTooltip,
+    required this.onFewer,
+    required this.onMore,
+  });
+
+  final String title;
+  final String helper;
+  final int value;
+  final Key fewerKey;
+  final Key moreKey;
+  final String fewerTooltip;
+  final String moreTooltip;
+  final VoidCallback? onFewer;
+  final VoidCallback? onMore;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Semantics(
+        label: '$value',
+        child: SizedBox(
+          width: _MatchSetupScreenState._panelWidth,
+          height: _MatchSetupScreenState._panelHeight,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              IgnorePointer(
+                child: Image.asset(
+                  _MatchSetupScreenState._panelAsset,
+                  width: _MatchSetupScreenState._panelWidth,
+                  height: _MatchSetupScreenState._panelHeight,
+                  filterQuality: FilterQuality.high,
+                  excludeFromSemantics: true,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.crewPlayerName,
+                          ),
+                          Text(
+                            helper,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.crewPlayerSeat.copyWith(
+                              color: AppColors.figmaCaption,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    CircleIconButton(
+                      key: fewerKey,
+                      tooltip: fewerTooltip,
+                      iconAsset: CircleIconButton.subtractAsset,
+                      scale: 0.75,
+                      onPressed: onFewer,
+                    ),
+                    SizedBox(
+                      width: 40,
+                      child: Text(
+                        '$value',
+                        textAlign: TextAlign.center,
+                        style: AppTypography.headline.copyWith(
+                          fontFamily: AppFontFamily.display,
+                          color: AppColors.figmaCount,
+                        ),
+                      ),
+                    ),
+                    CircleIconButton(
+                      key: moreKey,
+                      tooltip: moreTooltip,
+                      iconAsset: CircleIconButton.addAsset,
+                      scale: 0.75,
+                      onPressed: onMore,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FigmaTimerPanel extends StatelessWidget {
+  const _FigmaTimerPanel({required this.timer, required this.onSelect});
+
+  final TurnTimerDuration timer;
+  final ValueChanged<TurnTimerDuration> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SizedBox(
+        width: _MatchSetupScreenState._panelWidth,
+        height: _MatchSetupScreenState._panelTimerHeight,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            IgnorePointer(
+              child: Image.asset(
+                _MatchSetupScreenState._panelTimerAsset,
+                width: _MatchSetupScreenState._panelWidth,
+                height: _MatchSetupScreenState._panelTimerHeight,
+                filterQuality: FilterQuality.high,
+                excludeFromSemantics: true,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Turn timer',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.crewPlayerName,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (final entry in TurnTimerDuration.values.indexed) ...[
+                        if (entry.$1 > 0) const SizedBox(width: AppSpacing.xs),
+                        _FigmaTimerPill(
+                          key: Key('timer-pill-${entry.$2.name}'),
+                          duration: entry.$2,
+                          label: _timerPillLabel(entry.$2),
+                          selected: timer == entry.$2,
+                          onTap: () => onSelect(entry.$2),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FigmaTimerPill extends StatelessWidget {
+  const _FigmaTimerPill({
+    required this.duration,
     required this.label,
     required this.selected,
     required this.onTap,
     super.key,
   });
 
+  final TurnTimerDuration duration;
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.yellow : Colors.transparent,
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: selected
-              ? AppColors.yellow
-              : AppColors.cream.withValues(alpha: 0.45),
-        ),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const StadiumBorder(),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.label.copyWith(
-              color: selected ? AppColors.ink : AppColors.cream,
-              fontWeight: FontWeight.w800,
+    final narrow = duration == TurnTimerDuration.off;
+    final width = narrow
+        ? _MatchSetupScreenState._timerPillNarrowWidth
+        : _MatchSetupScreenState._timerPillWideWidth;
+    final asset = switch ((narrow, selected)) {
+      (true, true) => _MatchSetupScreenState._timerPillNarrowSelected,
+      (true, false) => _MatchSetupScreenState._timerPillNarrowDefault,
+      (false, true) => _MatchSetupScreenState._timerPillWideSelected,
+      (false, false) => _MatchSetupScreenState._timerPillWideDefault,
+    };
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const StadiumBorder(),
+          child: SizedBox(
+            width: width,
+            height: _MatchSetupScreenState._timerPillMinTapHeight,
+            child: Center(
+              child: SizedBox(
+                width: width,
+                height: _MatchSetupScreenState._timerPillHeight,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Image.asset(
+                      asset,
+                      width: width,
+                      height: _MatchSetupScreenState._timerPillHeight,
+                      filterQuality: FilterQuality.high,
+                      excludeFromSemantics: true,
+                    ),
+                    Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.crewPlayerSeat.copyWith(
+                        color: AppColors.cream,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -222,8 +494,8 @@ class _TimerPill extends StatelessWidget {
 String _timerPillLabel(TurnTimerDuration timer) {
   return switch (timer) {
     TurnTimerDuration.off => 'Off',
+    TurnTimerDuration.seconds10 => '10s',
+    TurnTimerDuration.seconds20 => '20s',
     TurnTimerDuration.seconds30 => '30s',
-    TurnTimerDuration.seconds60 => '60s',
-    TurnTimerDuration.seconds90 => '90s',
   };
 }

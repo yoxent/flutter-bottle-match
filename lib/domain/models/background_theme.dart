@@ -1,13 +1,11 @@
 /// App-wide page backdrop. Presentation only; not a match rule.
 enum BackgroundTheme {
   bubble,
-  christmas,
-  figma;
+  christmas;
 
   String get label => switch (this) {
     BackgroundTheme.bubble => 'Bubble',
     BackgroundTheme.christmas => 'Christmas',
-    BackgroundTheme.figma => 'Figma',
   };
 
   BackgroundTheme get next {
@@ -16,11 +14,14 @@ enum BackgroundTheme {
   }
 
   static BackgroundTheme fromStorage(String? raw) {
+    if (raw == 'figma') {
+      return BackgroundTheme.christmas;
+    }
     for (final theme in BackgroundTheme.values) {
       if (theme.name == raw) {
         return theme;
       }
     }
-    return BackgroundTheme.figma;
+    return BackgroundTheme.christmas;
   }
 }

@@ -19,7 +19,7 @@ void main() {
 
       final initial = await container.read(settingsControllerProvider.future);
       expect(initial.soundEnabled, isTrue);
-      expect(initial.backgroundTheme, BackgroundTheme.figma);
+      expect(initial.backgroundTheme, BackgroundTheme.christmas);
 
       await container
           .read(settingsControllerProvider.notifier)

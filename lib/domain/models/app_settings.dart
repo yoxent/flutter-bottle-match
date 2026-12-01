@@ -10,13 +10,13 @@ class AppSettings {
     this.masterVolume = defaultVolume,
     this.bgmVolume = defaultVolume,
     this.sfxVolume = defaultVolume,
-    this.backgroundTheme = BackgroundTheme.figma,
+    this.backgroundTheme = BackgroundTheme.christmas,
   });
 
   /// The GDD requires separate controls and does not specify defaults.
   /// Sound and haptics start on; reduced motion starts off.
   /// Each volume starts at 70% and moves in steps of 5.
-  /// The backdrop starts as Figma while that theme is the active art pass.
+  /// The backdrop defaults to Christmas for the seasonal art pass.
   /// How-to-play starts shown until the player opts out.
   static const volumeStep = 5;
   static const defaultVolume = 70;

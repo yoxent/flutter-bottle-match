@@ -72,9 +72,9 @@ class _GatherCrewScreenState extends ConsumerState<GatherCrewScreen> {
         .watch(settingsControllerProvider)
         .maybeWhen(
           data: (value) => value.backgroundTheme,
-          orElse: () => BackgroundTheme.figma,
+          orElse: () => BackgroundTheme.christmas,
         );
-    final figma = theme == BackgroundTheme.figma;
+    final holidayChrome = theme == BackgroundTheme.christmas;
 
     return GamePage(
       title: 'Gather your crew',
@@ -91,7 +91,7 @@ class _GatherCrewScreenState extends ConsumerState<GatherCrewScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (figma)
+            if (holidayChrome)
               _FigmaPlayersPanel(
                 count: _seats.length,
                 onFewer: _seats.length <= MatchConstraints.minPlayers
@@ -131,7 +131,7 @@ class _GatherCrewScreenState extends ConsumerState<GatherCrewScreen> {
                         index: index,
                         name: _seats[index].name,
                         face: playerFaceFor(_seats[index].avatarIndex),
-                        figma: figma,
+                        figma: holidayChrome,
                         onTap: () => _editPlayer(index),
                       ),
                     ),

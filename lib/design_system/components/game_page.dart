@@ -62,14 +62,14 @@ class GamePage extends ConsumerWidget {
         .watch(settingsControllerProvider)
         .maybeWhen(
           data: (value) => value.backgroundTheme,
-          orElse: () => BackgroundTheme.figma,
+          orElse: () => BackgroundTheme.christmas,
         );
-    final christmas = theme == BackgroundTheme.christmas;
-    final figma = theme == BackgroundTheme.figma;
+    final holidayChrome = theme == BackgroundTheme.christmas;
     final showBackdrop = showHeaderArt && _hasHeader;
-    final showFigmaChrome = figma && showNavDivider && showBackdrop;
-    final showChristmasPearl = christmas && showNavDivider && showBackdrop;
-    final showLights = christmas && showDanglingLights;
+    // Former Figma chrome now rides on Christmas. Legacy pearl/lights off.
+    final showFigmaChrome = holidayChrome && showNavDivider && showBackdrop;
+    final showChristmasPearl = false;
+    final showLights = false;
 
     // Page stack, bottom → top:
     // bg (AppBackground) → body → header → pearl → lights → controls.
@@ -85,6 +85,7 @@ class GamePage extends ConsumerWidget {
         : (showBackdrop ? NavHeaderBackdrop.tileHeight : 0.0);
     final pearlHeight = showFigmaChrome
         ? FigmaPearlSweep.tileHeight
+        // ignore: dead_code
         : (showChristmasPearl ? NavPearlSweep.tileHeight : 0.0);
     final pearlTop = showFigmaChrome
         ? FigmaNavHeader.pearlTop
@@ -165,6 +166,7 @@ class GamePage extends ConsumerWidget {
                         child: const FigmaPearlSweep(),
                       )
                     else if (showChristmasPearl)
+                      // ignore: dead_code
                       Positioned(
                         top: pearlTop,
                         left: 0,
@@ -173,6 +175,7 @@ class GamePage extends ConsumerWidget {
                         child: const NavPearlSweep(),
                       ),
                     if (showLights)
+                      // ignore: dead_code
                       Positioned.fill(
                         child: HeroDanglingLights(reducedMotion: reducedMotion),
                       ),
@@ -221,9 +224,8 @@ class GamePage extends ConsumerWidget {
                                                 CircleIconButton.backAsset,
                                             onPressed:
                                                 onBack ??
-                                                () => Navigator.maybePop(
-                                                  context,
-                                                ),
+                                                () =>
+                                                    Navigator.maybePop(context),
                                           )
                                         else
                                           const SizedBox(

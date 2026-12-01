@@ -105,9 +105,18 @@ String winConditionSummary(List<Player> roster, MatchSettings settings) {
 String timerSummary(TurnTimerDuration timer) {
   return switch (timer) {
     TurnTimerDuration.off => 'Off',
+    TurnTimerDuration.seconds10 => '10 seconds',
+    TurnTimerDuration.seconds20 => '20 seconds',
     TurnTimerDuration.seconds30 => '30 seconds',
-    TurnTimerDuration.seconds60 => '60 seconds',
-    TurnTimerDuration.seconds90 => '90 seconds',
+  };
+}
+
+String timerCardLabel(TurnTimerDuration timer) {
+  return switch (timer) {
+    TurnTimerDuration.off => 'Off',
+    TurnTimerDuration.seconds10 => '10s',
+    TurnTimerDuration.seconds20 => '20s',
+    TurnTimerDuration.seconds30 => '30s',
   };
 }
 

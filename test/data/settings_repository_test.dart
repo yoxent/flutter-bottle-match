@@ -15,7 +15,7 @@ void main() {
     expect((await repository.read()).soundEnabled, isTrue);
     expect(
       (await repository.read()).backgroundTheme,
-      BackgroundTheme.figma,
+      BackgroundTheme.christmas,
     );
     await repository.save(
       const AppSettings(
@@ -53,9 +53,22 @@ void main() {
     expect(stored.masterVolume, 70);
     expect(stored.bgmVolume, AppSettings.defaultVolume);
     expect(stored.sfxVolume, AppSettings.defaultVolume);
-    expect(stored.backgroundTheme, BackgroundTheme.figma);
+    expect(stored.backgroundTheme, BackgroundTheme.christmas);
     expect(AppSettings.snapVolume(73), 75);
     expect(AppSettings.snapVolume(100), 100);
     expect(AppSettings.snapVolume(0), 0);
+  });
+
+  test('legacy stored figma becomes christmas', () async {
+    SharedPreferences.setMockInitialValues({
+      SharedPreferencesSettingsRepository.backgroundThemeKey: 'figma',
+    });
+    final repository = SharedPreferencesSettingsRepository(
+      await SharedPreferences.getInstance(),
+    );
+    expect(
+      (await repository.read()).backgroundTheme,
+      BackgroundTheme.christmas,
+    );
   });
 }

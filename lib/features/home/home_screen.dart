@@ -85,7 +85,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final settings = ref.watch(settingsControllerProvider);
     final theme = settings.maybeWhen(
       data: (value) => value.backgroundTheme,
-      orElse: () => BackgroundTheme.figma,
+      orElse: () => BackgroundTheme.christmas,
     );
     final reducedMotion = settings.maybeWhen(
       data: (value) => value.reducedMotion,
@@ -161,8 +161,8 @@ class _Hero extends StatelessWidget {
     final unfinished =
         snapshot != null && snapshot!.phase != MatchPhase.championship;
     final bottomPad = MediaQuery.paddingOf(context).bottom + AppSpacing.xxl;
-    final figma = theme == BackgroundTheme.figma;
-    final logoAsset = figma
+    final holidayChrome = theme == BackgroundTheme.christmas;
+    final logoAsset = holidayChrome
         ? HomeScreen._figmaLogoAsset
         : HomeScreen._iconAsset;
 
@@ -194,7 +194,7 @@ class _Hero extends StatelessWidget {
       },
     );
 
-    if (!figma) {
+    if (!holidayChrome) {
       return Stack(
         fit: StackFit.expand,
         children: [

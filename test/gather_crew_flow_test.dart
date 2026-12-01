@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bottle_match/app.dart';
+import 'package:flutter_bottle_match/application/controllers/settings_controller.dart';
 import 'package:flutter_bottle_match/application/providers.dart';
+import 'package:flutter_bottle_match/domain/models/background_theme.dart';
 import 'package:flutter_bottle_match/features/gameplay/physical/player_faces.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,9 +52,37 @@ void main() {
     expect(find.text('Match Setup'), findsOneWidget);
     expect(find.byKey(const Key('continue-match-setup')), findsOneWidget);
   });
+
+  testWidgets('gather shows figma chrome on christmas only', (tester) async {
+    final settings = MemorySettingsRepository();
+    await _pump(tester, settings: settings);
+
+    await tester.tap(find.byKey(const Key('new-game')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gather your crew'), findsOneWidget);
+    expect(find.byKey(const Key('figma-nav-header')), findsOneWidget);
+    expect(find.byKey(const Key('figma-pearl-sweep')), findsOneWidget);
+    expect(find.byKey(const Key('nav-header-backdrop')), findsNothing);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    );
+    await container
+        .read(settingsControllerProvider.notifier)
+        .setBackgroundTheme(BackgroundTheme.bubble);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('figma-nav-header')), findsNothing);
+    expect(find.byKey(const Key('figma-pearl-sweep')), findsNothing);
+    expect(find.byKey(const Key('nav-header-backdrop')), findsOneWidget);
+  });
 }
 
-Future<void> _pump(WidgetTester tester) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  MemorySettingsRepository? settings,
+}) async {
   tester.view.physicalSize = const Size(500, 1400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -62,7 +92,7 @@ Future<void> _pump(WidgetTester tester) async {
       overrides: [
         matchRepositoryProvider.overrideWithValue(MemoryMatchRepository()),
         settingsRepositoryProvider.overrideWithValue(
-          MemorySettingsRepository(),
+          settings ?? MemorySettingsRepository(),
         ),
         soundOutputProvider.overrideWithValue(const SilentSoundOutput()),
       ],
