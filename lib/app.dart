@@ -24,7 +24,7 @@ class ColorfulBottleMatchApp extends ConsumerWidget {
     );
     final backgroundTheme = settings.maybeWhen(
       data: (value) => value.backgroundTheme,
-      orElse: () => BackgroundTheme.christmas,
+      orElse: () => BackgroundTheme.figma,
     );
     return MaterialApp.router(
       title: AppInfo.name,

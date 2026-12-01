@@ -26,14 +26,7 @@ import '../board/bottle_count_picker.dart';
 import 'match_copy.dart';
 import 'player_faces.dart';
 import 'player_icon_picker.dart';
-
-/// Roster and settings carried back from a finished match.
-class SetupDraft {
-  const SetupDraft({required this.roster, required this.settings});
-
-  final List<Player> roster;
-  final MatchSettings settings;
-}
+import 'setup_draft.dart';
 
 class PhysicalCompanionScreen extends ConsumerStatefulWidget {
   const PhysicalCompanionScreen({this.initial, this.replaceMatchId, super.key});

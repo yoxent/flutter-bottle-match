@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/models/background_theme.dart';
 import 'bubble_field.dart';
 import 'christmas_field.dart';
+import 'figma_field.dart';
 
 /// Chooses the mounted page backdrop from [BackgroundTheme].
 class AppBackground extends StatelessWidget {
@@ -20,6 +21,7 @@ class AppBackground extends StatelessWidget {
     return switch (theme) {
       BackgroundTheme.bubble => BubbleField(reducedMotion: reducedMotion),
       BackgroundTheme.christmas => const ChristmasField(),
+      BackgroundTheme.figma => const FigmaField(),
     };
   }
 }

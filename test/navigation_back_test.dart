@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bottle_match/app.dart';
 import 'package:flutter_bottle_match/application/providers.dart';
 import 'package:flutter_bottle_match/domain/models/configuration.dart';
-import 'package:flutter_bottle_match/features/gameplay/physical/physical_companion_screen.dart';
+import 'package:flutter_bottle_match/features/gameplay/physical/setup_draft.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -17,15 +17,25 @@ void main() {
 
     await tester.tap(find.byKey(const Key('new-game')));
     await tester.pumpAndSettle();
-    await _tap(tester, 'continue-to-review');
+    expect(find.text('Gather your crew'), findsOneWidget);
+    await _tap(tester, 'continue-crew');
+    expect(find.text('Match Setup'), findsOneWidget);
+    await _tap(tester, 'continue-match-setup');
+    expect(find.byKey(const Key('continue-summary')), findsOneWidget);
+    await _tap(tester, 'continue-summary');
+    expect(find.text('How to play'), findsOneWidget);
 
     await _back(tester);
-    expect(find.text('Setup'), findsOneWidget);
-    expect(find.text('Create A Match'), findsNothing);
+    expect(find.byKey(const Key('continue-summary')), findsOneWidget);
+
+    await _back(tester);
+    expect(find.byKey(const Key('continue-match-setup')), findsOneWidget);
+
+    await _back(tester);
+    expect(find.text('Gather your crew'), findsOneWidget);
 
     await _back(tester);
     expect(find.text('Create A Match'), findsOneWidget);
-    expect(find.text('Setup'), findsNothing);
   });
 
   testWidgets('back from a match returns to the page that opened it', (
@@ -34,13 +44,15 @@ void main() {
     await _pump(tester);
     await tester.tap(find.byKey(const Key('new-game')));
     await tester.pumpAndSettle();
-    await _tap(tester, 'continue-to-review');
-    await _tap(tester, 'start-match');
+    await _tap(tester, 'continue-crew');
+    await _tap(tester, 'continue-match-setup');
+    await _tap(tester, 'continue-summary');
+    await _tap(tester, 'got-it');
 
     expect(find.byKey(const Key('begin-round')), findsOneWidget);
     await _back(tester);
 
-    expect(find.text('Play game'), findsOneWidget);
+    expect(find.text('How to play'), findsOneWidget);
     expect(find.text('Create A Match'), findsNothing);
   });
 
@@ -97,11 +109,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Players'), findsOneWidget);
+    expect(find.text('Gather your crew'), findsOneWidget);
     await _back(tester);
 
     expect(find.text('Create A Match'), findsOneWidget);
-    expect(find.text('Players'), findsNothing);
+    expect(find.text('Gather your crew'), findsNothing);
   });
 }
 

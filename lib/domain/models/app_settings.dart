@@ -6,22 +6,25 @@ class AppSettings {
     this.soundEnabled = true,
     this.hapticsEnabled = true,
     this.reducedMotion = false,
+    this.hideHowToPlay = false,
     this.masterVolume = defaultVolume,
     this.bgmVolume = defaultVolume,
     this.sfxVolume = defaultVolume,
-    this.backgroundTheme = BackgroundTheme.christmas,
+    this.backgroundTheme = BackgroundTheme.figma,
   });
 
   /// The GDD requires separate controls and does not specify defaults.
   /// Sound and haptics start on; reduced motion starts off.
   /// Each volume starts at 70% and moves in steps of 5.
-  /// The backdrop starts as Christmas while that theme is the active art pass.
+  /// The backdrop starts as Figma while that theme is the active art pass.
+  /// How-to-play starts shown until the player opts out.
   static const volumeStep = 5;
   static const defaultVolume = 70;
 
   final bool soundEnabled;
   final bool hapticsEnabled;
   final bool reducedMotion;
+  final bool hideHowToPlay;
 
   /// Percent from 0 to 100, in steps of [volumeStep].
   final int masterVolume;
@@ -38,6 +41,7 @@ class AppSettings {
     bool? soundEnabled,
     bool? hapticsEnabled,
     bool? reducedMotion,
+    bool? hideHowToPlay,
     int? masterVolume,
     int? bgmVolume,
     int? sfxVolume,
@@ -47,6 +51,7 @@ class AppSettings {
       soundEnabled: soundEnabled ?? this.soundEnabled,
       hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
       reducedMotion: reducedMotion ?? this.reducedMotion,
+      hideHowToPlay: hideHowToPlay ?? this.hideHowToPlay,
       masterVolume: masterVolume ?? this.masterVolume,
       bgmVolume: bgmVolume ?? this.bgmVolume,
       sfxVolume: sfxVolume ?? this.sfxVolume,
@@ -60,6 +65,7 @@ class AppSettings {
         soundEnabled == other.soundEnabled &&
         hapticsEnabled == other.hapticsEnabled &&
         reducedMotion == other.reducedMotion &&
+        hideHowToPlay == other.hideHowToPlay &&
         masterVolume == other.masterVolume &&
         bgmVolume == other.bgmVolume &&
         sfxVolume == other.sfxVolume &&
@@ -71,6 +77,7 @@ class AppSettings {
     soundEnabled,
     hapticsEnabled,
     reducedMotion,
+    hideHowToPlay,
     masterVolume,
     bgmVolume,
     sfxVolume,

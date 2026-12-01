@@ -24,8 +24,6 @@ const playerColors = <Color>[
   PieceColors.deepTeal,
   PieceColors.royalBlue,
   PieceColors.navy,
-  PieceColors.violet,
-  PieceColors.magenta,
 ];
 
 Color playerColorFor(int playerIndex) {
@@ -136,7 +134,7 @@ class PlayerFaceImage extends StatelessWidget {
           face.asset,
           key: Key('player-face-${face.label}'),
           fit: BoxFit.cover,
-          filterQuality: FilterQuality.medium,
+          filterQuality: FilterQuality.high,
           excludeFromSemantics: true,
         ),
       ),

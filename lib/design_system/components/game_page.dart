@@ -7,9 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../application/controllers/settings_controller.dart';
 import '../../domain/models/background_theme.dart';
 import '../tokens/spacing.dart';
+import '../tokens/typography.dart';
 import '../layout/game_viewport.dart';
 import 'action_footer.dart';
 import 'buttons/circle_icon_button.dart';
+import 'figma_nav_header.dart';
 import 'hero_dangling_lights.dart';
 import 'nav_header_backdrop.dart';
 import 'nav_pearl_sweep.dart';
@@ -56,32 +58,43 @@ class GamePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final christmas =
-        ref
-            .watch(settingsControllerProvider)
-            .maybeWhen(
-              data: (value) => value.backgroundTheme,
-              orElse: () => BackgroundTheme.christmas,
-            ) ==
-        BackgroundTheme.christmas;
+    final theme = ref
+        .watch(settingsControllerProvider)
+        .maybeWhen(
+          data: (value) => value.backgroundTheme,
+          orElse: () => BackgroundTheme.figma,
+        );
+    final christmas = theme == BackgroundTheme.christmas;
+    final figma = theme == BackgroundTheme.figma;
     final showBackdrop = showHeaderArt && _hasHeader;
-    final showPearl = christmas && showNavDivider && showBackdrop;
+    final showFigmaChrome = figma && showNavDivider && showBackdrop;
+    final showChristmasPearl = christmas && showNavDivider && showBackdrop;
     final showLights = christmas && showDanglingLights;
 
     // Page stack, bottom → top:
     // bg (AppBackground) → body → header → pearl → lights → controls.
+    // Figma chrome follows UI template 643:16425 (no back). Gather (with back)
+    // keeps the same surface; title sits beside the back control.
     final topInset = MediaQuery.paddingOf(context).top;
-    final controlsTop = topInset + AppSpacing.md;
+    final controlsTop = showFigmaChrome
+        ? topInset + FigmaNavHeader.controlsPaddingTop
+        : topInset + AppSpacing.md;
     final controlsBottom = controlsTop + CircleIconButton.chromeSize;
-    final pearlTop = showPearl
-        ? NavHeaderBackdrop.tileHeight - NavPearlSweep.tileHeight / 2
-        : 0.0;
-    final pearlBottom = showPearl ? pearlTop + NavPearlSweep.tileHeight : 0.0;
+    final chromeHeight = showFigmaChrome
+        ? FigmaNavHeader.tileHeight
+        : (showBackdrop ? NavHeaderBackdrop.tileHeight : 0.0);
+    final pearlHeight = showFigmaChrome
+        ? FigmaPearlSweep.tileHeight
+        : (showChristmasPearl ? NavPearlSweep.tileHeight : 0.0);
+    final pearlTop = showFigmaChrome
+        ? FigmaNavHeader.pearlTop
+        : (pearlHeight > 0 ? chromeHeight - pearlHeight / 2 : 0.0);
+    final pearlBottom = pearlHeight > 0 ? pearlTop + pearlHeight : 0.0;
+    final surfaceBottom = showFigmaChrome
+        ? FigmaNavHeader.surfaceHeight
+        : chromeHeight;
     final headerHeight = math.max(
-      math.max(
-        showBackdrop ? NavHeaderBackdrop.tileHeight : 0.0,
-        controlsBottom,
-      ),
+      math.max(math.max(chromeHeight, surfaceBottom), controlsBottom),
       pearlBottom,
     );
 
@@ -127,7 +140,15 @@ class GamePage extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    if (showBackdrop)
+                    if (showFigmaChrome)
+                      const Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        height: FigmaNavHeader.tileHeight,
+                        child: FigmaNavHeader(),
+                      )
+                    else if (showBackdrop)
                       const Positioned(
                         top: 0,
                         left: 0,
@@ -135,7 +156,15 @@ class GamePage extends ConsumerWidget {
                         height: NavHeaderBackdrop.tileHeight,
                         child: NavHeaderBackdrop(),
                       ),
-                    if (showPearl)
+                    if (showFigmaChrome)
+                      Positioned(
+                        top: pearlTop,
+                        left: 0,
+                        right: 0,
+                        height: FigmaPearlSweep.tileHeight,
+                        child: const FigmaPearlSweep(),
+                      )
+                    else if (showChristmasPearl)
                       Positioned(
                         top: pearlTop,
                         left: 0,
@@ -157,38 +186,125 @@ class GamePage extends ConsumerWidget {
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.lg,
                           ),
-                          child: Row(
-                            children: [
-                              if (showBack)
-                                CircleIconButton(
-                                  tooltip: 'Back',
-                                  iconAsset: CircleIconButton.backAsset,
-                                  onPressed:
-                                      onBack ??
-                                      () => Navigator.maybePop(context),
-                                ),
-                              if (title != null)
-                                Expanded(
-                                  child: Text(
-                                    title!,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.headlineSmall,
-                                  ),
+                          child: showFigmaChrome
+                              ? _FigmaHeaderControls(
+                                  title: title,
+                                  showBack: showBack,
+                                  onBack: onBack,
+                                  actions: actions,
                                 )
-                              else
-                                const Spacer(),
-                              ...actions,
-                            ],
-                          ),
+                              : Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    if (title != null)
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal:
+                                              CircleIconButton.chromeSize,
+                                        ),
+                                        child: Text(
+                                          title!,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          textAlign: TextAlign.center,
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.headlineSmall,
+                                        ),
+                                      ),
+                                    Row(
+                                      children: [
+                                        if (showBack)
+                                          CircleIconButton(
+                                            tooltip: 'Back',
+                                            iconAsset:
+                                                CircleIconButton.backAsset,
+                                            onPressed:
+                                                onBack ??
+                                                () => Navigator.maybePop(
+                                                  context,
+                                                ),
+                                          )
+                                        else
+                                          const SizedBox(
+                                            width: CircleIconButton.chromeSize,
+                                          ),
+                                        const Spacer(),
+                                        if (actions.isEmpty)
+                                          const SizedBox(
+                                            width: CircleIconButton.chromeSize,
+                                          )
+                                        else
+                                          ...actions,
+                                      ],
+                                    ),
+                                  ],
+                                ),
                         ),
                       ),
                   ],
                 ),
         ),
       ),
+    );
+  }
+}
+
+/// Figma UI template header controls (`643:16425`).
+///
+/// No back: title left, actions right. With back (Gather): back, then title.
+class _FigmaHeaderControls extends StatelessWidget {
+  const _FigmaHeaderControls({
+    required this.title,
+    required this.showBack,
+    required this.onBack,
+    required this.actions,
+  });
+
+  final String? title;
+  final bool showBack;
+  final VoidCallback? onBack;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final titleStyle = AppTypography.headline.copyWith(
+      fontFamily: AppFontFamily.display,
+      fontSize: 22,
+      height: 28 / 22,
+    );
+
+    return Row(
+      children: [
+        if (showBack) ...[
+          CircleIconButton(
+            tooltip: 'Back',
+            iconAsset: CircleIconButton.backAsset,
+            onPressed: onBack ?? () => Navigator.maybePop(context),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+        ],
+        if (title != null)
+          Expanded(
+            child: Text(
+              title!,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.left,
+              style: titleStyle,
+            ),
+          )
+        else
+          const Spacer(),
+        if (actions.isEmpty && !showBack)
+          const SizedBox(width: CircleIconButton.chromeSize)
+        else if (actions.isEmpty)
+          const SizedBox.shrink()
+        else ...[
+          if (title != null) const SizedBox(width: AppSpacing.sm),
+          ...actions,
+        ],
+      ],
     );
   }
 }

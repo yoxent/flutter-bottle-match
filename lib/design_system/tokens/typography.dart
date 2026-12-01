@@ -79,6 +79,26 @@ abstract final class AppTypography {
     color: AppColors.primaryButtonLabel,
   );
 
+  /// Gather-crew roster name (Baloo 2 Bold 18 / 24).
+  static const crewPlayerName = TextStyle(
+    fontFamily: AppFontFamily.display,
+    fontSize: 18,
+    height: 24 / 18,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    color: AppColors.cream,
+  );
+
+  /// Gather-crew roster seat label (Baloo 2 SemiBold 13 / 18).
+  static const crewPlayerSeat = TextStyle(
+    fontFamily: AppFontFamily.display,
+    fontSize: 13,
+    height: 18 / 13,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    color: AppColors.creamMuted,
+  );
+
   static const stageKicker = TextStyle(
     fontFamily: AppFontFamily.header,
     fontSize: 14,

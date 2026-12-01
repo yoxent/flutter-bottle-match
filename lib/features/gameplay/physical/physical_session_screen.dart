@@ -29,7 +29,7 @@ import '../../../domain/rules/player_names.dart';
 import '../board/bottle_rack.dart';
 import 'guess_feedback_view.dart';
 import 'match_copy.dart';
-import 'physical_companion_screen.dart';
+import 'setup_draft.dart';
 import 'player_faces.dart';
 import 'round_opening_view.dart';
 import 'round_win_view.dart';

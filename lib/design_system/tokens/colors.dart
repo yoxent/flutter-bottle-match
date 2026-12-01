@@ -6,6 +6,15 @@ abstract final class AppColors {
 
   /// Christmas theme page backdrop.
   static const christmasBackground = Color(0xFF1A0C3B);
+
+  /// Figma theme page backdrop (Rainbow Light Curtain fallthrough).
+  static const figmaBackground = Color(0xFF14092E);
+
+  /// Figma setup secondary caption (`#c9b8e8`).
+  static const figmaCaption = Color(0xFFC9B8E8);
+
+  /// Figma setup stepper count (`#ffe51c`).
+  static const figmaCount = Color(0xFFFFE51C);
   static const card = Color(0xFF3B1764);
   static const cream = Color(0xFFFFF7E8);
   static const creamMuted = Color(0xFFD8C7E8);
@@ -28,7 +37,7 @@ abstract final class AppColors {
   static const stageBlobDeep = Color(0xFF2A0A72);
 }
 
-/// Fifteen distinct piece colors. Players use the first twelve.
+/// Fifteen distinct piece colors. Players use the first ten.
 abstract final class PieceColors {
   static const crimson = Color(0xFFE6194B);
   static const tangerine = Color(0xFFFF7F00);

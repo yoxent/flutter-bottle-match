@@ -31,6 +31,10 @@ class SettingsController extends AsyncNotifier<AppSettings> {
     return _save((current) => current.copyWith(reducedMotion: value));
   }
 
+  Future<void> setHideHowToPlay(bool value) {
+    return _save((current) => current.copyWith(hideHowToPlay: value));
+  }
+
   Future<void> setBackgroundTheme(BackgroundTheme value) {
     return _save((current) => current.copyWith(backgroundTheme: value));
   }

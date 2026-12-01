@@ -1,7 +1,7 @@
 /// Confirmed numeric limits from the GDD. Difficulty does not change scoring.
 abstract final class MatchConstraints {
   static const minPlayers = 2;
-  static const maxPlayers = 12;
+  static const maxPlayers = 10;
   static const minBottles = 5;
   static const maxBottles = 15;
   static const minTarget = 1;

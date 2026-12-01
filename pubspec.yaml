@@ -24,6 +24,7 @@ dependencies:
   firebase_core: 5.2.0
   firebase_remote_config: 7.1.0
   unity_levelplay_mediation: 9.5.0
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   flutter_test:
@@ -41,11 +42,17 @@ flutter:
     - assets/images/UI/buttons/
     - assets/images/UI/icons/
     - assets/images/UI/screen/
+    - assets/images/UI/screen/panels/
+    - assets/images/figma/
     - assets/sounds/bgm/
     - assets/sounds/sfx/
   fonts:
     - family: Baloo2
       fonts:
+        - asset: assets/fonts/Baloo2.ttf
+          weight: 600
+        - asset: assets/fonts/Baloo2.ttf
+          weight: 700
         - asset: assets/fonts/Baloo2.ttf
           weight: 800
 

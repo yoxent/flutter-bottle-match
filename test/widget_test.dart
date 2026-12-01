@@ -17,7 +17,7 @@ void main() {
     expect(find.byKey(const Key('home-icon')), findsOneWidget);
     expect(find.byKey(const Key('nav-header-backdrop')), findsNothing);
     expect(find.byKey(const Key('nav-pearl-sweep')), findsNothing);
-    expect(find.byKey(const Key('hero-dangling-lights')), findsOneWidget);
+    expect(find.byKey(const Key('hero-dangling-lights')), findsNothing);
     expect(find.text('Create A Match'), findsOneWidget);
     expect(find.byTooltip('Settings'), findsOneWidget);
     expect(find.text('Bottle Match'), findsNothing);
@@ -30,7 +30,7 @@ void main() {
     await tester.tap(find.byKey(const Key('new-game')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Players'), findsOneWidget);
+    expect(find.text('Gather your crew'), findsOneWidget);
   });
 
   testWidgets('settings changes reduced motion', (tester) async {
@@ -63,7 +63,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('settings-panel')), findsOneWidget);
     expect(find.text('Background theme'), findsOneWidget);
-    expect(find.text('Christmas'), findsOneWidget);
+    expect(find.text('Figma'), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const Key('background-theme')));
     await tester.tap(find.byKey(const Key('background-theme')));
@@ -80,7 +80,7 @@ void main() {
     expect(find.byKey(const Key('nav-pearl-sweep')), findsNothing);
     expect(find.byKey(const Key('hero-dangling-lights')), findsNothing);
 
-    // Switch back to Christmas: lights return; hero still has no header art.
+    // Christmas: lights return; hero still has no header art.
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('background-theme')));
@@ -93,6 +93,21 @@ void main() {
     expect(find.byKey(const Key('hero-dangling-lights')), findsOneWidget);
     expect(find.byKey(const Key('nav-pearl-sweep')), findsNothing);
     expect(find.byKey(const Key('nav-header-backdrop')), findsNothing);
+
+    // Back to Figma: logo hero; no Christmas dangling lights.
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('background-theme')));
+    await tester.tap(find.byKey(const Key('background-theme')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('background-theme-figma')));
+    await tester.pumpAndSettle();
+    expect(settings.value.backgroundTheme.name, 'figma');
+    await tester.tap(find.byKey(const Key('close-settings')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('home-icon')), findsOneWidget);
+    expect(find.byKey(const Key('hero-dangling-lights')), findsNothing);
+    expect(find.text('Create A Match'), findsOneWidget);
   });
 
   testWidgets('an in-progress match opens as paused recovery', (tester) async {

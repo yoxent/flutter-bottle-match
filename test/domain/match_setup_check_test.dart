@@ -48,7 +48,7 @@ void main() {
       settings: const MatchSettings(bottleCount: 4, targetRoundWins: 21),
     );
 
-    expect(check.issues, contains('Choose 2 to 12 players.'));
+    expect(check.issues, contains('Choose 2 to 10 players.'));
     expect(check.issues, contains('Choose 5 to 15 bottles.'));
     expect(check.issues, contains('Choose a target from 1 to 20 round wins.'));
     expect(check.issues, contains('Player names must be 1 to 20 characters.'));
