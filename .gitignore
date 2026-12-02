@@ -57,6 +57,7 @@ app.*.map.json
 
 # Local agent files
 .cursor/
+.superpowers/
 AGENTS.md
 
 # macOS
