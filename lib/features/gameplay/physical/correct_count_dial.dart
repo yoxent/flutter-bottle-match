@@ -6,6 +6,7 @@ class CorrectCountDial extends StatefulWidget {
     required this.targetCount,
     required this.animate,
     required this.reducedMotion,
+    required this.bottleCount,
     this.onRevealComplete,
     this.initialCount = 0,
     super.key,
@@ -13,6 +14,9 @@ class CorrectCountDial extends StatefulWidget {
 
   final int initialCount;
   final int targetCount;
+
+  /// Channels and glints above this count are omitted.
+  final int bottleCount;
   final bool animate;
   final bool reducedMotion;
   final VoidCallback? onRevealComplete;
@@ -23,15 +27,31 @@ class CorrectCountDial extends StatefulWidget {
 
 class _CorrectCountDialState extends State<CorrectCountDial> {
   static const _baseAsset = 'assets/images/figma/segments/segment-base.png';
-  static const _shineAsset = 'assets/images/figma/segments/segment-shine.png';
   static const _baseWidth = 134.0;
   static const _baseHeight = 138.0;
   static const _overlaySize = 128.0;
+
+  /// Channels and glints sit 3px below the dial center vs the base art.
+  static const _overlayDy = 3.0;
   static const _fadeDuration = Duration(milliseconds: 160);
   static const _stepDelay = Duration(milliseconds: 100);
 
+  static String _channelAsset(int index) =>
+      'assets/images/figma/segments/segment-channel-${index.toString().padLeft(2, '0')}.png';
+
   static String _glintAsset(int index) =>
       'assets/images/figma/segments/segment-glint-${index.toString().padLeft(2, '0')}.png';
+
+  int get _slots {
+    final count = widget.bottleCount;
+    if (count < 1) {
+      return 1;
+    }
+    if (count > 10) {
+      return 10;
+    }
+    return count;
+  }
 
   int _displayed = 0;
   final List<double> _glintOpacity = List<double>.filled(10, 0);
@@ -53,6 +73,7 @@ class _CorrectCountDialState extends State<CorrectCountDial> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.targetCount != widget.targetCount ||
         oldWidget.initialCount != widget.initialCount ||
+        oldWidget.bottleCount != widget.bottleCount ||
         oldWidget.animate != widget.animate ||
         oldWidget.reducedMotion != widget.reducedMotion) {
       _revealGeneration++;
@@ -76,8 +97,9 @@ class _CorrectCountDialState extends State<CorrectCountDial> {
 
   Future<void> _runReveal() async {
     final generation = _revealGeneration;
-    final target = widget.targetCount.clamp(0, 10);
-    final initial = widget.initialCount.clamp(0, 10);
+    final slots = _slots;
+    final target = widget.targetCount.clamp(0, slots);
+    final initial = widget.initialCount.clamp(0, slots);
 
     if (!widget.animate || widget.reducedMotion) {
       if (!mounted || generation != _revealGeneration) {
@@ -152,6 +174,18 @@ class _CorrectCountDialState extends State<CorrectCountDial> {
             filterQuality: FilterQuality.high,
             excludeFromSemantics: true,
           ),
+          for (var i = 1; i <= _slots; i++)
+            Transform.translate(
+              offset: const Offset(0, _overlayDy),
+              child: Image.asset(
+                _channelAsset(i),
+                key: Key('segment-channel-$i'),
+                width: _overlaySize,
+                height: _overlaySize,
+                filterQuality: FilterQuality.high,
+                excludeFromSemantics: true,
+              ),
+            ),
           Text(
             '$_displayed',
             key: const Key('correct-count-value'),
@@ -163,24 +197,20 @@ class _CorrectCountDialState extends State<CorrectCountDial> {
               color: Color(0xFF2B1F1F),
             ),
           ),
-          Image.asset(
-            _shineAsset,
-            width: _overlaySize,
-            height: _overlaySize,
-            filterQuality: FilterQuality.high,
-            excludeFromSemantics: true,
-          ),
-          for (var i = 1; i <= 10; i++)
-            AnimatedOpacity(
-              key: Key('segment-glint-$i'),
-              opacity: _glintOpacity[i - 1],
-              duration: _fadeDuration,
-              child: Image.asset(
-                _glintAsset(i),
-                width: _overlaySize,
-                height: _overlaySize,
-                filterQuality: FilterQuality.high,
-                excludeFromSemantics: true,
+          for (var i = 1; i <= _slots; i++)
+            Transform.translate(
+              offset: const Offset(0, _overlayDy),
+              child: AnimatedOpacity(
+                key: Key('segment-glint-$i'),
+                opacity: _glintOpacity[i - 1],
+                duration: _fadeDuration,
+                child: Image.asset(
+                  _glintAsset(i),
+                  width: _overlaySize,
+                  height: _overlaySize,
+                  filterQuality: FilterQuality.high,
+                  excludeFromSemantics: true,
+                ),
               ),
             ),
         ],

@@ -16,6 +16,11 @@ import 'hero_dangling_lights.dart';
 import 'nav_header_backdrop.dart';
 import 'nav_pearl_sweep.dart';
 
+/// Shared page chrome for Bottle Match.
+///
+/// Fullscreen uses immersive sticky system UI with the header flush to the
+/// physical top (no status-bar inset on art or controls). Bleed bodies pad
+/// content with [bleedContentTop] so it clears the pearl band.
 class GamePage extends ConsumerWidget {
   const GamePage({
     required this.body,
@@ -31,6 +36,13 @@ class GamePage extends ConsumerWidget {
     this.reducedMotion = true,
     super.key,
   });
+
+  /// Pearl strip bottom under bleed chrome (`NavHeaderBackdrop` + half pearl).
+  ///
+  /// Bleed match-flow bodies use this as top padding instead of status-bar
+  /// inset so content stays clear of the absolute header under immersive mode.
+  static const double bleedContentTop =
+      NavHeaderBackdrop.tileHeight + NavPearlSweep.tileHeight / 2;
 
   final String? title;
   final Widget body;
@@ -75,10 +87,10 @@ class GamePage extends ConsumerWidget {
     // bg (AppBackground) → body → header → pearl → lights → controls.
     // Figma chrome follows UI template 643:16425 (no back). Gather (with back)
     // keeps the same surface; title sits beside the back control.
-    final topInset = MediaQuery.paddingOf(context).top;
+    // Controls sit on the header art at design padding (flush physical top).
     final controlsTop = showFigmaChrome
-        ? topInset + FigmaNavHeader.controlsPaddingTop
-        : topInset + AppSpacing.md;
+        ? FigmaNavHeader.controlsPaddingTop
+        : AppSpacing.md;
     final controlsBottom = controlsTop + CircleIconButton.chromeSize;
     final chromeHeight = showFigmaChrome
         ? FigmaNavHeader.tileHeight
@@ -108,7 +120,29 @@ class GamePage extends ConsumerWidget {
         body: Material(
           type: MaterialType.transparency,
           child: bleed
-              ? body
+              ? Stack(
+                  fit: StackFit.expand,
+                  clipBehavior: Clip.none,
+                  children: [
+                    const Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: NavHeaderBackdrop.tileHeight,
+                      child: NavHeaderBackdrop(),
+                    ),
+                    Positioned(
+                      top:
+                          NavHeaderBackdrop.tileHeight -
+                          NavPearlSweep.tileHeight / 2,
+                      left: 0,
+                      right: 0,
+                      height: NavPearlSweep.tileHeight,
+                      child: const NavPearlSweep(),
+                    ),
+                    body,
+                  ],
+                )
               : Stack(
                   fit: StackFit.expand,
                   clipBehavior: Clip.none,

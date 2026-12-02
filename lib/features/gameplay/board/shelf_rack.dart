@@ -369,3 +369,67 @@ class FittedShelfRack extends StatelessWidget {
     );
   }
 }
+
+/// Match-setup review stage: bottle-rack-bg container + [FittedShelfRack].
+/// Scales down to fit; never upscales past the 304×232 design size.
+class ConstrainedBottleShelf extends StatelessWidget {
+  const ConstrainedBottleShelf({
+    required this.itemCount,
+    required this.itemBuilder,
+    super.key,
+  });
+
+  static const bgAsset = 'assets/images/figma/bottle-rack-bg.png';
+  static const bgWidth = 304.0;
+  static const bgHeight = 232.0;
+  static const clipRadius = 15.0;
+
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxW = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : bgWidth;
+        final maxH = constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : bgHeight;
+        final scale = (maxW / bgWidth < maxH / bgHeight)
+            ? maxW / bgWidth
+            : maxH / bgHeight;
+        final clamped = scale.clamp(0.0, 1.0);
+        final width = bgWidth * clamped;
+        final height = bgHeight * clamped;
+        return Center(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(clipRadius * clamped),
+            child: SizedBox(
+              width: width,
+              height: height,
+              child: Stack(
+                fit: StackFit.expand,
+                clipBehavior: Clip.hardEdge,
+                children: [
+                  Image.asset(
+                    bgAsset,
+                    width: width,
+                    height: height,
+                    filterQuality: FilterQuality.high,
+                    excludeFromSemantics: true,
+                  ),
+                  FittedShelfRack(
+                    itemCount: itemCount,
+                    itemBuilder: itemBuilder,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

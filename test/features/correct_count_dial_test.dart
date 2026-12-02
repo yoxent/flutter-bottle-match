@@ -15,6 +15,7 @@ void main() {
             child: CorrectCountDial(
               initialCount: 0,
               targetCount: 3,
+              bottleCount: 10,
               animate: true,
               reducedMotion: false,
               onRevealComplete: () => completeCount += 1,
@@ -57,6 +58,7 @@ void main() {
             child: CorrectCountDial(
               initialCount: 5,
               targetCount: 2,
+              bottleCount: 10,
               animate: true,
               reducedMotion: false,
               onRevealComplete: () => completeCount += 1,
@@ -102,6 +104,7 @@ void main() {
             child: CorrectCountDial(
               initialCount: 1,
               targetCount: 4,
+              bottleCount: 10,
               animate: false,
               reducedMotion: false,
               onRevealComplete: () => completeCount += 1,
@@ -139,6 +142,7 @@ void main() {
             child: CorrectCountDial(
               initialCount: 0,
               targetCount: 3,
+              bottleCount: 10,
               animate: true,
               reducedMotion: true,
               onRevealComplete: () => completeCount += 1,
@@ -156,6 +160,36 @@ void main() {
 
     for (var i = 1; i <= 3; i++) {
       expect(_opacityForGlint(tester, i), 1.0);
+    }
+  });
+
+  testWidgets('a six-bottle dial hides channels above the bottle count', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: CorrectCountDial(
+              initialCount: 0,
+              targetCount: 0,
+              bottleCount: 6,
+              animate: false,
+              reducedMotion: true,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pump();
+
+    for (var i = 1; i <= 6; i++) {
+      expect(find.byKey(Key('segment-channel-$i')), findsOneWidget);
+    }
+    for (var i = 7; i <= 10; i++) {
+      expect(find.byKey(Key('segment-channel-$i')), findsNothing);
+      expect(find.byKey(Key('segment-glint-$i')), findsNothing);
     }
   });
 }

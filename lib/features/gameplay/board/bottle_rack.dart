@@ -12,9 +12,8 @@ import 'bottle_faces.dart';
 import 'milk_bottle.dart';
 import 'shelf_rack.dart';
 
-/// The shared arrangement. Tapping two bottles, or Move to position, swaps
-/// those two. When [allowDragSwap] is true, a drag onto another bottle does
-/// the same swap.
+/// The shared arrangement. Tapping two bottles swaps those two. When
+/// [allowDragSwap] is true, a drag onto another bottle does the same swap.
 class BottleRack extends ConsumerStatefulWidget {
   const BottleRack({
     required this.arrangement,
@@ -31,7 +30,7 @@ class BottleRack extends ConsumerStatefulWidget {
   final void Function(int from, int to) onSwap;
   final BottleHint? hint;
 
-  /// When false, bottles only swap by tap or Move to position.
+  /// When false, bottles only swap by tapping two positions.
   final bool allowDragSwap;
 
   /// When true, each bottle shows a 1-based position chip below it.
@@ -42,6 +41,9 @@ class BottleRack extends ConsumerStatefulWidget {
 }
 
 class _BottleRackState extends ConsumerState<BottleRack> {
+  /// Figma digital play: Rack_02 sits 22px from each screen edge.
+  static const _playRackEdgeInset = 22.0;
+
   int? _selected;
   var _soundedOnDown = false;
 
@@ -56,7 +58,6 @@ class _BottleRackState extends ConsumerState<BottleRack> {
   @override
   Widget build(BuildContext context) {
     final hint = widget.hint;
-    final selected = _selected;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -69,44 +70,28 @@ class _BottleRackState extends ConsumerState<BottleRack> {
           const SizedBox(height: AppSpacing.sm),
         ],
         Expanded(
-          child: ShelfBoard(
-            itemCount: widget.arrangement.length,
-            itemBuilder: (context, index) => _tile(index),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final screenW = MediaQuery.sizeOf(context).width;
+              final rackWidth = screenW - _playRackEdgeInset * 2;
+              return OverflowBox(
+                alignment: Alignment.center,
+                minWidth: rackWidth,
+                maxWidth: rackWidth,
+                minHeight: constraints.maxHeight,
+                maxHeight: constraints.maxHeight,
+                child: SizedBox(
+                  width: rackWidth,
+                  height: constraints.maxHeight,
+                  child: FittedShelfRack(
+                    itemCount: widget.arrangement.length,
+                    itemBuilder: (context, index) => _tile(index),
+                  ),
+                ),
+              );
+            },
           ),
         ),
-        if (selected != null) ...[
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'Move ${_letter(widget.arrangement[selected])} to',
-            style: Theme.of(context).textTheme.bodyLarge,
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            children: [
-              for (var index = 0; index < widget.arrangement.length; index++)
-                if (index != selected)
-                  SizedBox(
-                    width: AppTouch.minimum,
-                    height: AppTouch.minimum,
-                    child: FilledButton(
-                      key: Key('move-to-$index'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.card,
-                        foregroundColor: AppColors.cream,
-                        padding: EdgeInsets.zero,
-                      ),
-                      onPressed: () => widget.onSwap(selected, index),
-                      child: Text(
-                        '${index + 1}',
-                        semanticsLabel: 'Move to position ${index + 1}',
-                      ),
-                    ),
-                  ),
-            ],
-          ),
-        ],
       ],
     );
   }
@@ -167,10 +152,12 @@ class _BottleRackState extends ConsumerState<BottleRack> {
       return interactive;
     }
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.end,
+    // Chip sits under the bottle body and paints above the bottle art.
+    return Stack(
+      alignment: Alignment.bottomCenter,
+      clipBehavior: Clip.none,
       children: [
-        Expanded(child: interactive),
+        Positioned.fill(child: interactive),
         ExcludeSemantics(child: _RackPositionLabel(position: index + 1)),
       ],
     );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bottle_match/app.dart';
 import 'package:flutter_bottle_match/application/providers.dart';
+import 'package:flutter_bottle_match/design_system/components/buttons/circle_icon_button.dart';
 import 'package:flutter_bottle_match/domain/models/app_settings.dart';
 import 'package:flutter_bottle_match/domain/models/match_phase.dart';
 import 'package:flutter_bottle_match/domain/rules/match_constraints.dart';
@@ -114,6 +115,8 @@ void main() {
     expect(find.text('Begin round'), findsOneWidget);
     expect(find.byKey(const Key('turn-order-preview')), findsOneWidget);
     expect(find.text('ROUND 01'), findsOneWidget);
+    expect(find.byKey(const Key('nav-header-backdrop')), findsOneWidget);
+    expect(find.byKey(const Key('nav-pearl-sweep')), findsOneWidget);
     expect(find.textContaining('bottles'), findsOneWidget);
     expect(find.text('A fresh mix!'), findsOneWidget);
     expect(find.text("Here's this round's player order."), findsOneWidget);
@@ -131,13 +134,22 @@ void main() {
     await _tap(tester, 'begin-round');
     expect(find.text('Play'), findsNothing);
     expect(find.byKey(const Key('check-arrangement')), findsOneWidget);
+    expect(find.byKey(const Key('turn-nameplate')), findsOneWidget);
+    expect(
+      tester
+          .widget<CircleIconButton>(find.byKey(const Key('undo-move')))
+          .onPressed,
+      isNull,
+    );
     await _tap(tester, 'bottle-position-0');
-    expect(find.byKey(const Key('move-to-1')), findsOneWidget);
-    await _tap(tester, 'move-to-1');
+    await _tap(tester, 'bottle-position-1');
+    expect(find.byKey(const Key('move-to-1')), findsNothing);
     await _solveShownBoard(tester, matches);
 
-    expect(find.text('Winner!'), findsNWidgets(2));
-    expect(find.text('Round 1'), findsNWidgets(2));
+    expect(find.text('Round winner!'), findsOneWidget);
+    expect(find.text('ROUND COMPLETE'), findsOneWidget);
+    expect(find.text('Perfect match!  +1 round win'), findsOneWidget);
+    expect(find.text('First to 3 round wins'), findsOneWidget);
     expect(find.byKey(const Key('round-win-standings')), findsOneWidget);
     expect(find.byKey(const Key('next-round')), findsOneWidget);
     expect(find.byTooltip('Back'), findsNothing);
@@ -310,7 +322,7 @@ void main() {
     expect(matches.active!.board!.pending, afterOne);
     expect(find.byKey(const Key('check-arrangement')), findsOneWidget);
     await _tap(tester, 'bottle-position-0');
-    expect(find.byKey(const Key('move-to-1')), findsOneWidget);
+    expect(find.byKey(const Key('move-to-1')), findsNothing);
   });
 
   testWidgets('how to play can be skipped after opt-out', (tester) async {
@@ -366,11 +378,9 @@ Future<void> _solveShownBoard(
     await _tap(tester, 'bottle-position-$destination');
   }
   await _tap(tester, 'check-arrangement');
-  expect(find.byKey(const Key('continue-after-reveal')), findsOneWidget);
-  expect(find.text('Check complete. You matched them all!'), findsOneWidget);
-  final solver = currentPlayerName(matches.active!);
-  expect(find.text("$solver's turn"), findsOneWidget);
-  await _tap(tester, 'continue-after-reveal');
+  // Win 08b auto-advances after the dial; no Continue control.
+  expect(find.byKey(const Key('continue-after-reveal')), findsNothing);
+  expect(find.byKey(const Key('next-player-feedback')), findsNothing);
 }
 
 Future<void> _tap(WidgetTester tester, String key) async {

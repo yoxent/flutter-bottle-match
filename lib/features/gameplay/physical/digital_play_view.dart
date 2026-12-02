@@ -5,6 +5,7 @@ import 'package:forui/forui.dart';
 import '../../../application/controllers/settings_controller.dart';
 import '../../../design_system/components/buttons/circle_icon_button.dart';
 import '../../../design_system/components/buttons/primary_button.dart';
+import '../../../design_system/components/game_page.dart';
 import '../../../design_system/layout/game_viewport.dart';
 import '../../../design_system/tokens/colors.dart';
 import '../../../design_system/tokens/spacing.dart';
@@ -126,6 +127,16 @@ class _DigitalPlayLayoutState extends State<_DigitalPlayLayout> {
     if (!mounted) {
       return;
     }
+    // A solve holds 08b only for the dial; then go straight to celebration.
+    if (widget.feedback && widget.solvedReveal) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !widget.feedback || !widget.solvedReveal) {
+          return;
+        }
+        widget.onDismiss();
+      });
+      return;
+    }
     setState(() => _revealDone = true);
   }
 
@@ -137,22 +148,22 @@ class _DigitalPlayLayoutState extends State<_DigitalPlayLayout> {
     final initialCount = _dialInitialCount(guesses, widget.feedback);
     final targetCount = _dialTargetCount(guesses);
     final undoEmpty = board.undoStack.isEmpty;
+    final undoEnabled = !widget.feedback && !undoEmpty;
     final turnName = widget.feedback
         ? _guesserName(snapshot, solvedReveal: widget.solvedReveal)
         : currentPlayerName(snapshot);
-    final mascot = widget.feedback
-        ? _guesserMascotAsset(snapshot, solvedReveal: widget.solvedReveal)
-        : _currentMascotAsset(snapshot);
+    final turnFace = widget.feedback
+        ? _guesserFace(snapshot, solvedReveal: widget.solvedReveal)
+        : _currentFace(snapshot);
     final prompt = _promptText(
       feedback: widget.feedback,
       solvedReveal: widget.solvedReveal,
       revealing: widget.feedback && !_revealDone && !widget.reducedMotion,
     );
-    final showDismiss = widget.feedback && _revealDone;
-    final dismissLabel = widget.solvedReveal ? 'CONTINUE' : 'NEXT PLAYER';
-    final dismissKey = widget.solvedReveal
-        ? const Key('continue-after-reveal')
-        : const Key('next-player-feedback');
+    // Fail: NEXT PLAYER after reveal. Win: auto-advances; no Continue.
+    final showDismiss = widget.feedback && _revealDone && !widget.solvedReveal;
+    const dismissLabel = 'NEXT PLAYER';
+    const dismissKey = Key('next-player-feedback');
 
     final titleStyle = widget.holidayChrome
         ? _DigitalPlayChrome.titleStyle
@@ -164,7 +175,7 @@ class _DigitalPlayLayoutState extends State<_DigitalPlayLayout> {
         ? _DigitalPlayChrome.promptStyle
         : AppTypography.emphasis;
     final turnStyle = widget.holidayChrome
-        ? _DigitalPlayChrome.turnBannerStyle
+        ? _DigitalPlayChrome.turnNameplateStyle
         : AppTypography.stageName;
 
     final timerOn = snapshot.settings.timer != TurnTimerDuration.off;
@@ -172,6 +183,7 @@ class _DigitalPlayLayoutState extends State<_DigitalPlayLayout> {
     final showTimer = !widget.feedback && timerOn && remaining > Duration.zero;
 
     return SafeArea(
+      top: false,
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -179,7 +191,7 @@ class _DigitalPlayLayoutState extends State<_DigitalPlayLayout> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.lg,
-              AppSpacing.md,
+              GamePage.bleedContentTop,
               AppSpacing.lg,
               AppSpacing.lg,
             ),
@@ -193,26 +205,17 @@ class _DigitalPlayLayoutState extends State<_DigitalPlayLayout> {
                   onPause: widget.onPause,
                   timerLine: showTimer ? formatRemaining(remaining) : null,
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                Image.asset(
-                  mascot,
-                  width: _DigitalPlayChrome.mascotWidth,
-                  height: _DigitalPlayChrome.mascotHeight,
-                  filterQuality: FilterQuality.high,
-                  excludeFromSemantics: true,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  "$turnName's turn",
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: turnStyle,
+                const Spacer(flex: 1),
+                _TurnNameplate(
+                  name: turnName,
+                  face: turnFace,
+                  labelStyle: turnStyle,
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(prompt, textAlign: TextAlign.center, style: promptStyle),
-                const SizedBox(height: AppSpacing.sm),
+                const Spacer(flex: 1),
                 Expanded(
+                  flex: 6,
                   child: widget.feedback
                       ? IgnorePointer(
                           child: BottleRack(
@@ -229,23 +232,25 @@ class _DigitalPlayLayoutState extends State<_DigitalPlayLayout> {
                           showPositionLabels: true,
                         ),
                 ),
-                const SizedBox(height: AppSpacing.sm),
+                const Spacer(flex: 1),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    CircleIconButton(
-                      key: const Key('undo-move'),
-                      tooltip: 'Undo move',
-                      iconAsset: CircleIconButton.undoAsset,
-                      onPressed: widget.feedback || undoEmpty
-                          ? null
-                          : widget.onUndo,
+                    Opacity(
+                      opacity: undoEnabled ? 1 : 0.4,
+                      child: CircleIconButton(
+                        key: const Key('undo-move'),
+                        tooltip: 'Undo move',
+                        iconAsset: CircleIconButton.undoAsset,
+                        onPressed: undoEnabled ? widget.onUndo : null,
+                      ),
                     ),
                     const SizedBox(width: AppSpacing.md),
                     CorrectCountDial(
                       initialCount: initialCount,
                       targetCount: targetCount,
+                      bottleCount: snapshot.settings.bottleCount,
                       animate: widget.feedback,
                       reducedMotion: widget.reducedMotion,
                       onRevealComplete: _onRevealComplete,
@@ -360,10 +365,6 @@ class _DigitalHeader extends StatelessWidget {
 }
 
 class _DigitalPlayChrome {
-  static const mascotWidth = 136.0;
-  static const mascotHeight = 149.0;
-  static const fallbackMascot = 'assets/images/mascots/Orange Paw.png';
-
   static const titleStyle = TextStyle(
     fontFamily: AppFontFamily.display,
     fontSize: 22,
@@ -391,14 +392,134 @@ class _DigitalPlayChrome {
     color: AppColors.figmaCaption,
   );
 
-  static const turnBannerStyle = TextStyle(
+  /// Figma Turn nameplate label: Baloo ExtraBold 21 / 28.
+  static const turnNameplateStyle = TextStyle(
     fontFamily: AppFontFamily.display,
-    fontSize: 22,
-    height: 28 / 22,
+    fontSize: 21,
+    height: 28 / 21,
     fontWeight: FontWeight.w800,
     letterSpacing: 0,
     color: Colors.white,
   );
+}
+
+/// Compact current-player plate from Figma `513:13569` / `513:13611`.
+///
+/// Layout matches the 342×64 compact instance: face 310×58 at (32, 3),
+/// portrait at (0, −1), label at (82, 15.5). The PNG is 346×89 with blur —
+/// drawn at intrinsic size with most bleed below so icon and label sit on the
+/// solid face, not the blur.
+class _TurnNameplate extends StatelessWidget {
+  const _TurnNameplate({
+    required this.name,
+    required this.face,
+    required this.labelStyle,
+  });
+
+  static const panelAsset =
+      'assets/images/UI/screen/panels/panel-players-turn.png';
+
+  /// Figma compact outer size.
+  static const width = 342.0;
+  static const height = 64.0;
+
+  /// Design face (blur excluded).
+  static const faceWidth = 310.0;
+  static const faceHeight = 58.0;
+  static const faceLeft = 32.0;
+  static const faceTop = 3.0;
+
+  /// Intrinsic PNG including blur.
+  static const imageWidth = 346.0;
+  static const imageHeight = 89.0;
+  static const bleedX = (imageWidth - faceWidth) / 2;
+
+  /// Soft top edge only; remaining vertical excess is bottom blur.
+  static const bleedTop = 4.0;
+
+  static const portraitSize = 66.0;
+  static const portraitTop = -1.0;
+  static const faceSize = 52.0;
+  static const labelLeft = 82.0;
+  static const labelRight = 28.0;
+  static const labelTop = 15.5;
+  static const labelHeight = 28.0;
+
+  final String name;
+  final PlayerFace face;
+  final TextStyle labelStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = "$name's turn";
+    return Semantics(
+      label: label,
+      child: SizedBox(
+        key: const Key('turn-nameplate'),
+        width: width,
+        height: height,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: faceLeft,
+              top: faceTop,
+              width: faceWidth,
+              height: faceHeight,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    left: -bleedX,
+                    top: -bleedTop,
+                    width: imageWidth,
+                    height: imageHeight,
+                    child: IgnorePointer(
+                      child: Image.asset(
+                        panelAsset,
+                        width: imageWidth,
+                        height: imageHeight,
+                        filterQuality: FilterQuality.high,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Positioned(
+              left: labelLeft,
+              top: labelTop,
+              right: labelRight,
+              height: labelHeight,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: labelStyle,
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              top: portraitTop,
+              child: SizedBox(
+                width: portraitSize,
+                height: portraitSize,
+                child: Center(
+                  child: ClipOval(
+                    child: PlayerFaceImage(face: face, size: faceSize),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 String _promptText({
@@ -453,26 +574,24 @@ String _guesserPlayerId(MatchSnapshot snapshot, {required bool solvedReveal}) {
   return snapshot.roundOrder[index];
 }
 
-String _guesserMascotAsset(
-  MatchSnapshot snapshot, {
-  required bool solvedReveal,
-}) {
-  final id = _guesserPlayerId(snapshot, solvedReveal: solvedReveal);
-  final rosterIndex = snapshot.roster.indexWhere((player) => player.id == id);
-  final player = rosterIndex < 0
-      ? snapshot.roster.first
-      : snapshot.roster[rosterIndex];
-  return 'assets/images/mascots/${playerFaceFor(player.avatarIndex).label}.png';
+PlayerFace _guesserFace(MatchSnapshot snapshot, {required bool solvedReveal}) {
+  return _faceForPlayerId(
+    snapshot,
+    _guesserPlayerId(snapshot, solvedReveal: solvedReveal),
+  );
 }
 
-String _currentMascotAsset(MatchSnapshot snapshot) {
+PlayerFace _currentFace(MatchSnapshot snapshot) {
   if (snapshot.roundOrder.isEmpty || snapshot.roster.isEmpty) {
-    return _DigitalPlayChrome.fallbackMascot;
+    return playerFaceFor(0);
   }
-  final id = currentPlayerId(snapshot);
+  return _faceForPlayerId(snapshot, currentPlayerId(snapshot));
+}
+
+PlayerFace _faceForPlayerId(MatchSnapshot snapshot, String id) {
   final rosterIndex = snapshot.roster.indexWhere((player) => player.id == id);
   final player = rosterIndex < 0
       ? snapshot.roster.first
       : snapshot.roster[rosterIndex];
-  return 'assets/images/mascots/${playerFaceFor(player.avatarIndex).label}.png';
+  return playerFaceFor(player.avatarIndex);
 }

@@ -34,14 +34,6 @@ void main() {
 
     output.effects.clear();
     swaps.clear();
-    await tester.tap(find.byKey(const Key('bottle-position-0')));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('move-to-1')));
-    await tester.pump();
-    await container.read(gameAudioProvider.notifier).idle;
-    expect(swaps, [(0, 1)]);
-    expect(output.effects, isEmpty);
-
     final from = tester.getCenter(find.byKey(const Key('bottle-position-0')));
     final onto = tester.getCenter(find.byKey(const Key('bottle-position-1')));
     final dragged = await tester.startGesture(from);
@@ -51,7 +43,7 @@ void main() {
     await dragged.up();
     await tester.pump();
     await container.read(gameAudioProvider.notifier).idle;
-    expect(swaps, [(0, 1)]);
+    expect(swaps, isEmpty);
     expect(output.effects, isEmpty);
   });
 
@@ -84,14 +76,6 @@ void main() {
 
     output.effects.clear();
     swaps.clear();
-    await tester.tap(find.byKey(const Key('bottle-position-0')));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('move-to-1')));
-    await tester.pump();
-    await container.read(gameAudioProvider.notifier).idle;
-    expect(swaps, [(0, 1)]);
-    expect(output.effects, isEmpty);
-
     final from = tester.getCenter(find.byKey(const Key('bottle-position-0')));
     final missed = await tester.startGesture(from);
     await tester.pump();
@@ -100,7 +84,7 @@ void main() {
     await missed.up();
     await tester.pump();
     await container.read(gameAudioProvider.notifier).idle;
-    expect(swaps, [(0, 1)]);
+    expect(swaps, isEmpty);
     expect(output.effects.map((effect) => effect.$1), [bottleMoveAsset]);
 
     output.effects.clear();
@@ -112,7 +96,7 @@ void main() {
     await dropped.up();
     await tester.pump();
     await container.read(gameAudioProvider.notifier).idle;
-    expect(swaps, [(0, 1), (0, 1)]);
+    expect(swaps, [(0, 1)]);
     expect(output.effects.map((effect) => effect.$1), [bottleMoveAsset]);
   });
 }

@@ -743,61 +743,12 @@ class _ReviewBottleRack extends StatelessWidget {
 
   final int count;
 
-  static const _bgAsset = 'assets/images/figma/bottle-rack-bg.png';
-
-  /// Figma `449:9530` design size; scales down when the ticket is tighter.
-  static const _bgWidth = 304.0;
-  static const _bgHeight = 232.0;
-  static const _clipRadius = 15.0;
-
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final maxW = constraints.maxWidth.isFinite
-            ? constraints.maxWidth
-            : _bgWidth;
-        final maxH = constraints.maxHeight.isFinite
-            ? constraints.maxHeight
-            : _bgHeight;
-        final scale = (maxW / _bgWidth < maxH / _bgHeight)
-            ? maxW / _bgWidth
-            : maxH / _bgHeight;
-        final width = _bgWidth * scale.clamp(0.0, 1.0);
-        final height = _bgHeight * scale.clamp(0.0, 1.0);
-
-        final clamped = scale.clamp(0.0, 1.0);
-        return Center(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(_clipRadius * clamped),
-            child: SizedBox(
-              width: width,
-              height: height,
-              child: Stack(
-                fit: StackFit.expand,
-                clipBehavior: Clip.hardEdge,
-                children: [
-                  Image.asset(
-                    _bgAsset,
-                    width: width,
-                    height: height,
-                    filterQuality: FilterQuality.high,
-                    excludeFromSemantics: true,
-                  ),
-                  FittedShelfRack(
-                    itemCount: count,
-                    itemBuilder: (context, index) {
-                      return MilkBottle(
-                        asset: bottleFaceFor(index).asset,
-                        selected: false,
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
+    return ConstrainedBottleShelf(
+      itemCount: count,
+      itemBuilder: (context, index) {
+        return MilkBottle(asset: bottleFaceFor(index).asset, selected: false);
       },
     );
   }

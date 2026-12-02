@@ -5,6 +5,7 @@ import 'bootstrap.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await enableFullscreenPlay();
   await preferPortraitOnPhones();
   try {
     final dependencies = await AppDependencies.open();

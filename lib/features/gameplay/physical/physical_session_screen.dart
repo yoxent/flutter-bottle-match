@@ -18,6 +18,7 @@ import '../../../design_system/tokens/radii.dart';
 import '../../../design_system/tokens/spacing.dart';
 import '../../../design_system/tokens/typography.dart';
 import '../../../domain/ads/match_ads.dart';
+import '../../../domain/models/background_theme.dart';
 import '../../../domain/models/configuration.dart';
 import '../../../domain/models/match_phase.dart';
 import '../../../domain/models/match_snapshot.dart';
@@ -27,6 +28,7 @@ import '../../../domain/rules/goal_evaluation.dart';
 import '../../../domain/rules/phase_transition.dart';
 import '../../../domain/rules/player_names.dart';
 import 'digital_play_view.dart';
+import 'figma_round_win_view.dart';
 import 'match_copy.dart';
 import 'setup_draft.dart';
 import 'player_faces.dart';
@@ -132,7 +134,14 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
     final opening = snapshot?.phase == MatchPhase.roundIntroduction;
     final digitalPlay = swapping || _guessFeedback;
     final passStage = gating && !_guessFeedback;
-    final stage = opening || digitalPlay || passStage;
+    final theme = ref
+        .watch(settingsControllerProvider)
+        .maybeWhen(
+          data: (value) => value.backgroundTheme,
+          orElse: () => BackgroundTheme.christmas,
+        );
+    final figmaRoundWin = showsFigmaRoundWin(snapshot, theme);
+    final stage = opening || digitalPlay || passStage || figmaRoundWin;
     final locked = _playLocked(snapshot);
     return PopScope(
       canPop: _allowPop,
@@ -470,6 +479,30 @@ class _SessionBody extends ConsumerWidget {
           await notifier.pauseForInterruption();
           return null;
         }),
+      );
+    }
+    final theme = ref
+        .watch(settingsControllerProvider)
+        .maybeWhen(
+          data: (value) => value.backgroundTheme,
+          orElse: () => BackgroundTheme.christmas,
+        );
+    if (showsFigmaRoundWin(snapshot, theme)) {
+      return FigmaRoundWinView(
+        snapshot: snapshot,
+        reducedMotion: reducedMotion,
+        error: error,
+        note: goal.status == GoalStatus.ambiguous
+            ? 'More than one player is at the target. '
+                  'This match does not name a champion.'
+            : null,
+        onNextRound: goal.status == GoalStatus.inProgress
+            ? () => onRun(notifier.startNextRound)
+            : null,
+        onEndUnfinished: goal.status == GoalStatus.ambiguous
+            ? () => onRun(notifier.endEarly)
+            : null,
+        onSettings: onOpenSettings,
       );
     }
     final celebrate = _celebratesRound(snapshot);

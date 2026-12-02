@@ -45,6 +45,7 @@ flutter:
     - assets/images/UI/screen/panels/
     - assets/images/mascots/
     - assets/images/figma/
+    - assets/images/figma/round-winner/
     - assets/images/figma/spotlight-animated/
     - assets/images/figma/segments/
     - assets/sounds/bgm/

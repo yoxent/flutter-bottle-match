@@ -91,6 +91,19 @@ String goalLabel(MatchSnapshot snapshot) {
   return '$name\'s goal: $score / $target wins';
 }
 
+/// Header subtitle on the round-winner screen.
+String roundWinnerGoalLine(MatchSnapshot snapshot) {
+  final target = snapshot.settings.targetRoundWins;
+  if (snapshot.settings.winRule == WinRule.firstToTarget) {
+    final unit = target == 1 ? 'round win' : 'round wins';
+    return 'First to $target $unit';
+  }
+  final id = snapshot.settings.selectedPlayerId;
+  final name = visibleName(snapshot.roster, id);
+  final score = snapshot.scores[id] ?? 0;
+  return "$name's goal · $score / $target wins";
+}
+
 String winConditionSummary(List<Player> roster, MatchSettings settings) {
   final target = settings.targetRoundWins;
   final wins = target == 1 ? 'round win' : 'round wins';

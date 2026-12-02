@@ -8,6 +8,7 @@ import '../../../application/audio/button_press.dart';
 import '../../../application/controllers/settings_controller.dart';
 import '../../../design_system/components/buttons/circle_icon_button.dart';
 import '../../../design_system/components/buttons/primary_button.dart';
+import '../../../design_system/components/game_page.dart';
 import '../../../design_system/components/panel_small.dart';
 import '../../../design_system/layout/game_viewport.dart';
 import '../../../design_system/tokens/colors.dart';
@@ -77,6 +78,7 @@ class _BubblePassPhone extends StatelessWidget {
   Widget build(BuildContext context) {
     final current = currentPlayerName(snapshot);
     return SafeArea(
+      top: false,
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -84,7 +86,7 @@ class _BubblePassPhone extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.lg,
-              AppSpacing.md,
+              GamePage.bleedContentTop,
               AppSpacing.lg,
               AppSpacing.lg,
             ),
@@ -95,10 +97,11 @@ class _BubblePassPhone extends StatelessWidget {
                   score: roundOpeningScoreLine(snapshot),
                   onPause: onPause,
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const Spacer(flex: 1),
                 const _NewRoundAnnouncement(headline: 'PASS THE PHONE!'),
-                const SizedBox(height: AppSpacing.lg),
+                const Spacer(flex: 1),
                 Expanded(
+                  flex: 6,
                   child: ScrollConfiguration(
                     behavior: ScrollConfiguration.of(
                       context,
@@ -124,7 +127,7 @@ class _BubblePassPhone extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const Spacer(flex: 1),
                 if (error != null) ...[
                   Text(
                     error!,
@@ -286,6 +289,7 @@ class _FigmaPassPhoneState extends ConsumerState<_FigmaPassPhone>
         .watch(settingsControllerProvider)
         .maybeWhen(data: (value) => value.reducedMotion, orElse: () => true);
     return SafeArea(
+      top: false,
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -293,7 +297,7 @@ class _FigmaPassPhoneState extends ConsumerState<_FigmaPassPhone>
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.lg,
-              AppSpacing.md,
+              GamePage.bleedContentTop,
               AppSpacing.lg,
               AppSpacing.lg,
             ),
@@ -313,14 +317,15 @@ class _FigmaPassPhoneState extends ConsumerState<_FigmaPassPhone>
                       onPressed: widget.onPause,
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.lg),
+                  const Spacer(flex: 1),
                   Text(
                     _headline,
                     textAlign: TextAlign.center,
                     style: _headlineStyle,
                   ),
-                  const SizedBox(height: 12),
+                  const Spacer(flex: 1),
                   Expanded(
+                    flex: 8,
                     child: Center(
                       child: SizedBox(
                         width: _spotlightSize,
@@ -665,6 +670,7 @@ class _FigmaRoundOpening extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottles = snapshot.settings.bottleCount;
     return SafeArea(
+      top: false,
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -672,7 +678,7 @@ class _FigmaRoundOpening extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.lg,
-              AppSpacing.md,
+              GamePage.bleedContentTop,
               AppSpacing.lg,
               AppSpacing.lg,
             ),
@@ -690,7 +696,7 @@ class _FigmaRoundOpening extends StatelessWidget {
                     onPressed: onSettings,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const Spacer(flex: 1),
                 Text(
                   'A fresh mix!',
                   textAlign: TextAlign.center,
@@ -702,7 +708,7 @@ class _FigmaRoundOpening extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: _subStyle,
                 ),
-                const SizedBox(height: 14),
+                const Spacer(flex: 1),
                 IgnorePointer(
                   child: Image.asset(
                     _mascotAssetFor(snapshot),
@@ -712,8 +718,9 @@ class _FigmaRoundOpening extends StatelessWidget {
                     excludeFromSemantics: true,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const Spacer(flex: 1),
                 Expanded(
+                  flex: 6,
                   child: ScrollConfiguration(
                     behavior: ScrollConfiguration.of(
                       context,
@@ -735,7 +742,7 @@ class _FigmaRoundOpening extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const Spacer(flex: 1),
                 if (error != null) ...[
                   Text(
                     error!,
@@ -902,6 +909,7 @@ class _StagePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final order = snapshot.settings.turnOrder;
     return SafeArea(
+      top: false,
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -909,7 +917,7 @@ class _StagePanel extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.lg,
-              AppSpacing.md,
+              GamePage.bleedContentTop,
               AppSpacing.lg,
               AppSpacing.lg,
             ),
@@ -921,13 +929,14 @@ class _StagePanel extends StatelessWidget {
                   onBack: onBack,
                   onPause: onPause,
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const Spacer(flex: 1),
                 _NewRoundAnnouncement(
                   headline: 'NEW ROUND!',
                   title: roundOpeningOrderTitle(order),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const Spacer(flex: 1),
                 Expanded(
+                  flex: 6,
                   child: ScrollConfiguration(
                     behavior: ScrollConfiguration.of(
                       context,
@@ -939,13 +948,13 @@ class _StagePanel extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const Spacer(flex: 1),
                 Text(
                   roundOpeningOrderNote(order),
                   textAlign: TextAlign.center,
                   style: AppTypography.stageNote,
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppSpacing.sm),
                 if (error != null) ...[
                   Text(
                     error!,
