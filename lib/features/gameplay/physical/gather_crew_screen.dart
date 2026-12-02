@@ -6,6 +6,7 @@ import '../../../application/controllers/settings_controller.dart';
 import '../../../design_system/components/buttons/circle_icon_button.dart';
 import '../../../design_system/components/buttons/primary_button.dart';
 import '../../../design_system/components/game_page.dart';
+import '../../../design_system/components/panel_small.dart';
 import '../../../design_system/tokens/colors.dart';
 import '../../../design_system/tokens/radii.dart';
 import '../../../design_system/tokens/spacing.dart';
@@ -41,11 +42,20 @@ class _GatherCrewScreenState extends ConsumerState<GatherCrewScreen> {
   late final List<_CrewSeat> _seats;
   late MatchSettings _settings;
 
-  static const _figmaPanelAsset = 'assets/images/figma/panel.png';
   static const _figmaNextAsset = 'assets/images/figma/next.png';
-  static const _figmaPanelWidth = 342.0;
-  static const _figmaPanelHeight = 84.0;
-  static const _figmaNextSize = 24.0;
+
+  /// Figma `Next / Rendered artwork` on roster rows (359:10417).
+  static const _figmaNextSize = 20.0;
+
+  /// Setup / Content gap between players panel and scrollable roster.
+  static const _figmaSectionGap = 8.0;
+
+  /// Scroll content (359:10418): pad top 4 / bottom 32, item gap 8.
+  static const _figmaRosterPadTop = 4.0;
+  static const _figmaRosterPadBottom = 32.0;
+  static const _figmaRosterGap = 8.0;
+  static const _figmaRowPadH = 24.0;
+  static const _figmaRowGap = 12.0;
 
   @override
   void initState() {
@@ -87,28 +97,12 @@ class _GatherCrewScreenState extends ConsumerState<GatherCrewScreen> {
           onPressed: _continue,
         ),
       ),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (holidayChrome)
-              _FigmaPlayersPanel(
-                count: _seats.length,
-                onFewer: _seats.length <= MatchConstraints.minPlayers
-                    ? null
-                    : () => _setCount(_seats.length - 1),
-                onMore: _seats.length >= MatchConstraints.maxPlayers
-                    ? null
-                    : () => _setCount(_seats.length + 1),
-              )
-            else
-              Center(
-                child: SetupStepper(
-                  value: _seats.length,
-                  fewerLabel: 'Fewer players',
-                  moreLabel: 'More players',
-                  fewerKey: const Key('fewer-players'),
-                  moreKey: const Key('more-players'),
+      body: holidayChrome
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _FigmaPlayersPanel(
+                  count: _seats.length,
                   onFewer: _seats.length <= MatchConstraints.minPlayers
                       ? null
                       : () => _setCount(_seats.length - 1),
@@ -116,32 +110,59 @@ class _GatherCrewScreenState extends ConsumerState<GatherCrewScreen> {
                       ? null
                       : () => _setCount(_seats.length + 1),
                 ),
-              ),
-            const SizedBox(height: AppSpacing.lg),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
+                const SizedBox(height: _figmaSectionGap),
+                Expanded(
+                  child: _FigmaScrollableRoster(
+                    seats: _seats,
+                    onEdit: _editPlayer,
+                  ),
+                ),
+              ],
+            )
+          : SingleChildScrollView(
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (var index = 0; index < _seats.length; index++) ...[
-                    if (index > 0) const SizedBox(height: AppSpacing.sm),
-                    Center(
-                      child: _RosterRow(
-                        index: index,
-                        name: _seats[index].name,
-                        face: playerFaceFor(_seats[index].avatarIndex),
-                        figma: holidayChrome,
-                        onTap: () => _editPlayer(index),
-                      ),
+                  Center(
+                    child: SetupStepper(
+                      value: _seats.length,
+                      fewerLabel: 'Fewer players',
+                      moreLabel: 'More players',
+                      fewerKey: const Key('fewer-players'),
+                      moreKey: const Key('more-players'),
+                      onFewer: _seats.length <= MatchConstraints.minPlayers
+                          ? null
+                          : () => _setCount(_seats.length - 1),
+                      onMore: _seats.length >= MatchConstraints.maxPlayers
+                          ? null
+                          : () => _setCount(_seats.length + 1),
                     ),
-                  ],
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: Column(
+                      children: [
+                        for (var index = 0; index < _seats.length; index++) ...[
+                          if (index > 0) const SizedBox(height: AppSpacing.sm),
+                          Center(
+                            child: _RosterRow(
+                              index: index,
+                              name: _seats[index].name,
+                              face: playerFaceFor(_seats[index].avatarIndex),
+                              figma: false,
+                              onTap: () => _editPlayer(index),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -255,6 +276,40 @@ class _CrewSeat {
   final int avatarIndex;
 }
 
+/// Figma `Players / Scrollable roster` (359:10417): clipped vertical list.
+class _FigmaScrollableRoster extends StatelessWidget {
+  const _FigmaScrollableRoster({required this.seats, required this.onEdit});
+
+  final List<_CrewSeat> seats;
+  final Future<void> Function(int index) onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRect(
+      child: ListView.separated(
+        padding: const EdgeInsets.only(
+          top: _GatherCrewScreenState._figmaRosterPadTop,
+          bottom: _GatherCrewScreenState._figmaRosterPadBottom,
+        ),
+        itemCount: seats.length,
+        separatorBuilder: (_, _) =>
+            const SizedBox(height: _GatherCrewScreenState._figmaRosterGap),
+        itemBuilder: (context, index) {
+          return Center(
+            child: _RosterRow(
+              index: index,
+              name: seats[index].name,
+              face: playerFaceFor(seats[index].avatarIndex),
+              figma: true,
+              onTap: () => onEdit(index),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
 /// Figma players cartridge: label left, − / count / + right.
 class _FigmaPlayersPanel extends StatelessWidget {
   const _FigmaPlayersPanel({
@@ -272,74 +327,56 @@ class _FigmaPlayersPanel extends StatelessWidget {
     return Center(
       child: Semantics(
         label: '$count',
-        child: SizedBox(
-          width: _GatherCrewScreenState._figmaPanelWidth,
-          height: _GatherCrewScreenState._figmaPanelHeight,
-          child: Stack(
-            alignment: Alignment.center,
+        child: PanelSmallShell(
+          contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: Row(
             children: [
-              IgnorePointer(
-                child: Image.asset(
-                  _GatherCrewScreenState._figmaPanelAsset,
-                  width: _GatherCrewScreenState._figmaPanelWidth,
-                  height: _GatherCrewScreenState._figmaPanelHeight,
-                  filterQuality: FilterQuality.high,
-                  excludeFromSemantics: true,
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                child: Row(
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Players',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.crewPlayerName,
-                          ),
-                          Text(
-                            '2–10 on one phone',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.crewPlayerSeat.copyWith(
-                              color: AppColors.figmaCaption,
-                            ),
-                          ),
-                        ],
+                    Text(
+                      'Players',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.crewPlayerName,
+                    ),
+                    Text(
+                      '2–10 on one phone',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.crewPlayerSeat.copyWith(
+                        color: AppColors.figmaCaption,
                       ),
-                    ),
-                    CircleIconButton(
-                      key: const Key('fewer-players'),
-                      tooltip: 'Fewer players',
-                      iconAsset: CircleIconButton.subtractAsset,
-                      scale: 0.75,
-                      onPressed: onFewer,
-                    ),
-                    SizedBox(
-                      width: 40,
-                      child: Text(
-                        '$count',
-                        textAlign: TextAlign.center,
-                        style: AppTypography.headline.copyWith(
-                          fontFamily: AppFontFamily.display,
-                          color: AppColors.figmaCount,
-                        ),
-                      ),
-                    ),
-                    CircleIconButton(
-                      key: const Key('more-players'),
-                      tooltip: 'More players',
-                      iconAsset: CircleIconButton.addAsset,
-                      scale: 0.75,
-                      onPressed: onMore,
                     ),
                   ],
                 ),
+              ),
+              CircleIconButton(
+                key: const Key('fewer-players'),
+                tooltip: 'Fewer players',
+                iconAsset: CircleIconButton.subtractAsset,
+                scale: 0.75,
+                onPressed: onFewer,
+              ),
+              SizedBox(
+                width: 40,
+                child: Text(
+                  '$count',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.headline.copyWith(
+                    fontFamily: AppFontFamily.display,
+                    color: AppColors.figmaCount,
+                  ),
+                ),
+              ),
+              CircleIconButton(
+                key: const Key('more-players'),
+                tooltip: 'More players',
+                iconAsset: CircleIconButton.addAsset,
+                scale: 0.75,
+                onPressed: onMore,
               ),
             ],
           ),
@@ -368,15 +405,60 @@ class _RosterRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final seat = (index + 1).toString().padLeft(2, '0');
     final display = name.trim().isEmpty ? 'Player ${index + 1}' : name.trim();
-    final panelAsset = figma
-        ? _GatherCrewScreenState._figmaPanelAsset
-        : SetupStepper.defaultPanelAsset;
-    final panelWidth = figma
-        ? _GatherCrewScreenState._figmaPanelWidth
-        : SetupStepper.defaultPanelWidth;
-    final panelHeight = figma
-        ? _GatherCrewScreenState._figmaPanelHeight
-        : SetupStepper.defaultPanelHeight;
+    final row = Row(
+      children: [
+        Hero(
+          tag: 'player-avatar-$index',
+          child: ClipOval(child: PlayerFaceImage(face: face, size: 48)),
+        ),
+        SizedBox(
+          width: figma ? _GatherCrewScreenState._figmaRowGap : AppSpacing.sm,
+        ),
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                display,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.crewPlayerName.copyWith(
+                  color: figma
+                      ? Colors.white
+                      : AppTypography.crewPlayerName.color,
+                ),
+              ),
+              Text(
+                'PLAYER $seat',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.crewPlayerSeat.copyWith(
+                  color: figma
+                      ? AppColors.figmaCaption
+                      : AppTypography.crewPlayerSeat.color,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (figma)
+          IgnorePointer(
+            child: Image.asset(
+              _GatherCrewScreenState._figmaNextAsset,
+              width: _GatherCrewScreenState._figmaNextSize,
+              height: _GatherCrewScreenState._figmaNextSize,
+              filterQuality: FilterQuality.high,
+              excludeFromSemantics: true,
+            ),
+          )
+        else
+          Icon(
+            Icons.chevron_right,
+            color: AppColors.cream.withValues(alpha: 0.7),
+          ),
+      ],
+    );
 
     return Material(
       type: MaterialType.transparency,
@@ -384,77 +466,19 @@ class _RosterRow extends StatelessWidget {
         key: Key('crew-player-$index'),
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadii.md),
-        child: SizedBox(
-          width: panelWidth,
-          height: panelHeight,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              IgnorePointer(
-                child: Image.asset(
-                  panelAsset,
-                  width: panelWidth,
-                  height: panelHeight,
-                  filterQuality: FilterQuality.high,
-                  excludeFromSemantics: true,
+        child: figma
+            ? PanelSmallShell(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: _GatherCrewScreenState._figmaRowPadH,
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                child: Row(
-                  children: [
-                    Hero(
-                      tag: 'player-avatar-$index',
-                      child: ClipOval(
-                        child: PlayerFaceImage(face: face, size: 48),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            display,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.crewPlayerName,
-                          ),
-                          Text(
-                            'PLAYER $seat',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.crewPlayerSeat.copyWith(
-                              color: figma
-                                  ? AppColors.figmaCaption
-                                  : AppTypography.crewPlayerSeat.color,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (figma)
-                      IgnorePointer(
-                        child: Image.asset(
-                          _GatherCrewScreenState._figmaNextAsset,
-                          width: _GatherCrewScreenState._figmaNextSize,
-                          height: _GatherCrewScreenState._figmaNextSize,
-                          filterQuality: FilterQuality.high,
-                          excludeFromSemantics: true,
-                        ),
-                      )
-                    else
-                      Icon(
-                        Icons.chevron_right,
-                        color: AppColors.cream.withValues(alpha: 0.7),
-                      ),
-                  ],
+                child: row,
+              )
+            : PanelSmallShell(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
                 ),
+                child: row,
               ),
-            ],
-          ),
-        ),
       ),
     );
   }

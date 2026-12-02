@@ -32,7 +32,9 @@ class MatchSetupCheck {
 
     if (settings.bottleCount < MatchConstraints.minBottles ||
         settings.bottleCount > MatchConstraints.maxBottles) {
-      issues.add('Choose 5 to 15 bottles.');
+      issues.add(
+        'Choose ${MatchConstraints.minBottles} to ${MatchConstraints.maxBottles} bottles.',
+      );
     }
 
     if (settings.targetRoundWins < MatchConstraints.minTarget ||

@@ -36,6 +36,7 @@ class CircleIconButton extends ConsumerWidget {
   static const backAsset = 'assets/images/UI/icons/back.png';
   static const addAsset = 'assets/images/UI/icons/add.png';
   static const subtractAsset = 'assets/images/UI/icons/subtract.png';
+  static const editAsset = 'assets/images/UI/icons/edit.png';
 
   /// Native pixel size of [baseAsset] / [topAsset].
   static const chromeSize = 48.0;
@@ -46,6 +47,20 @@ class CircleIconButton extends ConsumerWidget {
 
   /// Native size of [addAsset] / [subtractAsset].
   static const stepIconSize = 25.0;
+
+  /// Native size of [editAsset].
+  static const editIconSize = 28.0;
+
+  static const undoAsset = 'assets/images/UI/icons/undo.png';
+  static const checkAsset = 'assets/images/UI/icons/check.png';
+
+  /// Native size of [undoAsset].
+  static const undoIconWidth = 32.0;
+  static const undoIconHeight = 32.0;
+
+  /// Native size of [checkAsset].
+  static const checkIconWidth = 29.0;
+  static const checkIconHeight = 29.0;
 
   final IconData? icon;
   final String? iconAsset;
@@ -141,6 +156,22 @@ class CircleIconButton extends ConsumerWidget {
         asset == CircleIconButton.subtractAsset) {
       final side = CircleIconButton.stepIconSize * scale;
       return Size(side, side);
+    }
+    if (asset == CircleIconButton.editAsset) {
+      final side = CircleIconButton.editIconSize * scale;
+      return Size(side, side);
+    }
+    if (asset == CircleIconButton.undoAsset) {
+      return Size(
+        CircleIconButton.undoIconWidth * scale,
+        CircleIconButton.undoIconHeight * scale,
+      );
+    }
+    if (asset == CircleIconButton.checkAsset) {
+      return Size(
+        CircleIconButton.checkIconWidth * scale,
+        CircleIconButton.checkIconHeight * scale,
+      );
     }
     return null;
   }

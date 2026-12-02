@@ -15,7 +15,8 @@ import 'support/silent_sound_output.dart';
 
 void main() {
   test('players use the first ten piece colors', () {
-    expect(bottleColors, hasLength(MatchConstraints.maxBottles));
+    // Palette stays at 15 faces; match setup caps bottles separately.
+    expect(bottleColors, hasLength(15));
     expect(bottleColors.toSet(), hasLength(bottleColors.length));
     expect(playerColors, bottleColors.sublist(0, MatchConstraints.maxPlayers));
   });
@@ -66,7 +67,7 @@ void main() {
     );
   });
 
-  testWidgets('match summary rack builds for fifteen bottles', (tester) async {
+  testWidgets('match summary rack builds for max bottles', (tester) async {
     await _pump(tester, MemoryMatchRepository());
     await _openMatchSetup(tester);
     for (
@@ -110,19 +111,20 @@ void main() {
     await _pump(tester, matches);
     await _startMatch(tester);
 
-    expect(find.text('BEGIN ROUND'), findsOneWidget);
+    expect(find.text('Begin round'), findsOneWidget);
     expect(find.byKey(const Key('turn-order-preview')), findsOneWidget);
     expect(find.text('ROUND 01'), findsOneWidget);
-    expect(find.text('FIRST TO 3 WINS'), findsOneWidget);
-    expect(find.text('NEW ROUND!'), findsOneWidget);
-    expect(find.text('Player Order'), findsOneWidget);
+    expect(find.textContaining('bottles'), findsOneWidget);
+    expect(find.text('A fresh mix!'), findsOneWidget);
+    expect(find.text("Here's this round's player order."), findsOneWidget);
     expect(
-      find.text('A fresh order is randomized every round.'),
+      find.text('This order repeats until someone solves the puzzle.'),
       findsOneWidget,
     );
-    expect(find.text('PLAYER 1'), findsWidgets);
-    expect(find.text('PLAYER 2'), findsWidgets);
-    expect(find.byTooltip('Pause'), findsOneWidget);
+    expect(find.text('Player 1'), findsWidgets);
+    expect(find.text('Player 2'), findsWidgets);
+    expect(find.byTooltip('Settings'), findsOneWidget);
+    expect(find.byTooltip('Pause'), findsNothing);
     final stage = tester.getRect(find.byKey(const Key('turn-order-preview')));
     final begin = tester.getCenter(find.byKey(const Key('begin-round')));
     expect(begin.dy, greaterThan(stage.top + stage.height * 0.7));
@@ -144,6 +146,52 @@ void main() {
     expect(matches.active!.phase, MatchPhase.roundResult);
   });
 
+  testWidgets('check feedback dismiss waits for dial reveal', (tester) async {
+    final matches = MemoryMatchRepository();
+    final settings = MemorySettingsRepository()
+      ..value = const AppSettings(hideHowToPlay: true, reducedMotion: false);
+    await _pump(tester, matches, settings: settings);
+    await _openSummary(tester);
+    await _tap(tester, 'continue-summary');
+    await _tap(tester, 'begin-round');
+
+    await tester.tap(find.byKey(const Key('check-arrangement')));
+    await tester.pump();
+
+    expect(find.text('Checking...'), findsOneWidget);
+    expect(find.byKey(const Key('next-player-feedback')), findsNothing);
+    expect(find.text("Check complete. Next player's turn."), findsNothing);
+
+    final correct = matches.active!.board!.guesses.last.correct;
+    final steps = correct.clamp(0, 10);
+    final revealMs = steps == 0 ? 0 : steps * 160 + (steps - 1) * 100;
+    await tester.pump(Duration(milliseconds: revealMs + 50));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Checking...'), findsNothing);
+    expect(find.byKey(const Key('next-player-feedback')), findsOneWidget);
+    expect(find.text("Check complete. Next player's turn."), findsOneWidget);
+  });
+
+  testWidgets('pausing during check feedback shows the pause screen', (
+    tester,
+  ) async {
+    final matches = MemoryMatchRepository();
+    await _pump(tester, matches);
+    await _startMatch(tester);
+    await _tap(tester, 'begin-round');
+
+    await tester.tap(find.byKey(const Key('check-arrangement')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('digital-play-pause')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Paused'), findsOneWidget);
+    expect(find.byKey(const Key('next-player-feedback')), findsNothing);
+    expect(matches.active!.phase, MatchPhase.paused);
+  });
+
   testWidgets('a wrong check shows the count before the pass-the-phone page', (
     tester,
   ) async {
@@ -157,33 +205,46 @@ void main() {
     expect(find.byTooltip('Pause'), findsOneWidget);
     expect(find.text('PASS THE PHONE!'), findsNothing);
 
-    await _tap(tester, 'check-arrangement');
+    await tester.tap(find.byKey(const Key('check-arrangement')));
+    await tester.pump();
+    await tester.pumpAndSettle();
 
     final board = matches.active!.board!;
     final correct = board.guesses.last.correct;
-    final total = board.target.length;
-    expect(find.text('NICE TRY!'), findsOneWidget);
-    expect(find.text('$correct / $total'), findsOneWidget);
+    expect(find.text('NICE TRY!'), findsNothing);
+    expect(find.text("Check complete. Next player's turn."), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('correct-count-value'))).data,
+      '$correct',
+    );
+    expect(find.byKey(const Key('next-player-feedback')), findsOneWidget);
     expect(find.text('NEXT PLAYER'), findsOneWidget);
     expect(find.byTooltip('Back'), findsNothing);
     expect(find.byTooltip('Pause'), findsOneWidget);
-    expect(find.text('Exact positions stay hidden'), findsNothing);
     expect(find.text('PASS THE PHONE!'), findsNothing);
 
     await _tap(tester, 'next-player-feedback');
 
     final current = currentPlayerName(matches.active!);
     expect(find.text('NICE TRY!'), findsNothing);
-    expect(find.text('PASS THE PHONE!'), findsOneWidget);
+    expect(find.text('PASS THE PHONE!'), findsNothing);
     expect(find.text('ROUND 01'), findsOneWidget);
-    expect(find.text("${current.toUpperCase()}'S TURN"), findsOneWidget);
-    expect(find.text('Hand the phone to $current.'), findsOneWidget);
-    expect(find.text('The board is shared between turns.'), findsOneWidget);
+    expect(find.text(current), findsWidgets);
+    expect(
+      [
+        'Your turn!',
+        'Ready?',
+        'Are you ready?',
+        "It's your turn!",
+      ].where((line) => find.text(line).evaluate().isNotEmpty),
+      hasLength(1),
+    );
     expect(find.byTooltip('Back'), findsNothing);
     expect(find.byTooltip('Pause'), findsOneWidget);
-    expect(find.text("I'M READY"), findsOneWidget);
+    expect(find.text("I'm ready"), findsOneWidget);
     expect(find.text('NEW ROUND!'), findsNothing);
     expect(find.byKey(const Key('check-arrangement')), findsNothing);
+    expect(find.byKey(const Key('player-ready')), findsOneWidget);
 
     await _tap(tester, 'player-ready');
 
@@ -212,7 +273,9 @@ void main() {
     await _startMatch(tester);
     final savedId = matches.active!.matchId;
 
-    await tester.tap(find.byTooltip('Back'));
+    // Round opening has no header Back; leave via the system/route pop path.
+    final handled = await tester.binding.handlePopRoute();
+    expect(handled, isTrue);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('got-it')));
     await tester.pumpAndSettle();
@@ -225,10 +288,35 @@ void main() {
     expect(matches.active!.phase, MatchPhase.paused);
   });
 
+  testWidgets('undo restores the last swap on the play board', (tester) async {
+    final matches = MemoryMatchRepository();
+    await _pump(tester, matches);
+    await _startMatch(tester);
+    await _tap(tester, 'begin-round');
+
+    final initial = [...matches.active!.board!.pending];
+    await _tap(tester, 'bottle-position-0');
+    await _tap(tester, 'bottle-position-1');
+    final afterOne = [...matches.active!.board!.pending];
+    expect(afterOne, isNot(equals(initial)));
+
+    await _tap(tester, 'bottle-position-1');
+    await _tap(tester, 'bottle-position-2');
+    final afterTwo = [...matches.active!.board!.pending];
+    expect(afterTwo, isNot(equals(afterOne)));
+
+    await _tap(tester, 'undo-move');
+
+    expect(matches.active!.board!.pending, afterOne);
+    expect(find.byKey(const Key('check-arrangement')), findsOneWidget);
+    await _tap(tester, 'bottle-position-0');
+    expect(find.byKey(const Key('move-to-1')), findsOneWidget);
+  });
+
   testWidgets('how to play can be skipped after opt-out', (tester) async {
     final matches = MemoryMatchRepository();
     final settings = MemorySettingsRepository()
-      ..value = const AppSettings(hideHowToPlay: true);
+      ..value = const AppSettings(hideHowToPlay: true, reducedMotion: true);
     await _pump(tester, matches, settings: settings);
 
     await _openSummary(tester);
@@ -278,6 +366,11 @@ Future<void> _solveShownBoard(
     await _tap(tester, 'bottle-position-$destination');
   }
   await _tap(tester, 'check-arrangement');
+  expect(find.byKey(const Key('continue-after-reveal')), findsOneWidget);
+  expect(find.text('Check complete. You matched them all!'), findsOneWidget);
+  final solver = currentPlayerName(matches.active!);
+  expect(find.text("$solver's turn"), findsOneWidget);
+  await _tap(tester, 'continue-after-reveal');
 }
 
 Future<void> _tap(WidgetTester tester, String key) async {
@@ -302,7 +395,9 @@ Future<void> _pump(
       overrides: [
         matchRepositoryProvider.overrideWithValue(matches),
         settingsRepositoryProvider.overrideWithValue(
-          settings ?? MemorySettingsRepository(),
+          settings ??
+              (MemorySettingsRepository()
+                ..value = const AppSettings(reducedMotion: true)),
         ),
         soundOutputProvider.overrideWithValue(const SilentSoundOutput()),
       ],

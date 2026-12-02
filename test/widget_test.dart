@@ -100,22 +100,23 @@ void main() {
     expect(find.textContaining('Maya, Leo'), findsOneWidget);
   });
 
-  testWidgets('volume buttons step by five percent from 70', (tester) async {
+  testWidgets('settings hides volume sliders while flag is off', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final settings = MemorySettingsRepository();
     await _pumpApp(tester, settings: settings);
 
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
 
-    expect(find.text('70%'), findsNWidgets(3));
-    final increase = find.byTooltip('Increase Music volume');
-    await tester.ensureVisible(increase);
-    await tester.tap(increase);
-    await tester.pumpAndSettle();
-
-    expect(settings.value.bgmVolume, 75);
-    expect(find.text('75%'), findsOneWidget);
-    expect(find.text('70%'), findsNWidgets(2));
+    expect(find.text('Sound effects'), findsOneWidget);
+    expect(find.text('70%'), findsNothing);
+    expect(find.byTooltip('Increase Music volume'), findsNothing);
+    expect(settings.value.bgmVolume, 70);
   });
 }
 

@@ -101,7 +101,9 @@ class MatchSettings {
       winRule: enumByName(WinRule.values, object.string('winRule'), 'winRule'),
       targetRoundWins: object.integer('targetRoundWins'),
       selectedPlayerId: object.optionalString('selectedPlayerId'),
-      bottleCount: object.integer('bottleCount'),
+      bottleCount: MatchConstraints.clampBottleCount(
+        object.integer('bottleCount'),
+      ),
       timer: readTurnTimerDuration(object.string('timer'), 'timer'),
       turnOrder: _readTurnOrder(object),
       rejectPreviousCombinations:

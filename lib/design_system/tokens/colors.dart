@@ -19,6 +19,12 @@ abstract final class AppColors {
   /// Figma match summary ticket heading (`#fff9f4`).
   static const figmaTicketTitle = Color(0xFFFFF9F4);
 
+  /// Figma review roster name (`#3d1b30`).
+  static const figmaTicketPlayerName = Color(0xFF3D1B30);
+
+  /// Figma review roster seat (`#704853`).
+  static const figmaTicketPlayerSeat = Color(0xFF704853);
+
   /// Figma match summary fact label (`#754b57`).
   static const figmaTicketFactLabel = Color(0xFF754B57);
 

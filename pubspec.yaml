@@ -43,7 +43,10 @@ flutter:
     - assets/images/UI/icons/
     - assets/images/UI/screen/
     - assets/images/UI/screen/panels/
+    - assets/images/mascots/
     - assets/images/figma/
+    - assets/images/figma/spotlight-animated/
+    - assets/images/figma/segments/
     - assets/sounds/bgm/
     - assets/sounds/sfx/
   fonts:

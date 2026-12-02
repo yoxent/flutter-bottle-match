@@ -148,22 +148,35 @@ class MatchSnapshot {
       throw SchemaMismatchFailure(version);
     }
 
-    final phase = enumByName(
-      MatchPhase.values,
-      object.string('phase'),
-      'phase',
-    );
+    var phase = enumByName(MatchPhase.values, object.string('phase'), 'phase');
     final resumeName = object.optionalString('resumePhase');
-    final resumePhase = resumeName == null
+    var resumePhase = resumeName == null
         ? null
         : enumByName(MatchPhase.values, resumeName, 'resumePhase');
     _validatePausePair(phase, resumePhase);
+
+    final settingsJson = object.object('settings').asMap();
+    final rawBottleCount = JsonObject(settingsJson).integer('bottleCount');
+    final settings = MatchSettings.fromJson(settingsJson);
+    var board = version == boardSchemaVersion
+        ? BottleBoard.fromJson(object.object('board').asMap())
+        : null;
+    // Oversized/undersized legacy saves clamp bottleCount; drop a mismatched
+    // board so the next Begin round deals one that matches the new cap.
+    final bottleCountClamped = rawBottleCount != settings.bottleCount;
+    if (board != null &&
+        bottleCountClamped &&
+        board.target.length != settings.bottleCount) {
+      board = null;
+      phase = MatchPhase.roundIntroduction;
+      resumePhase = null;
+    }
 
     return MatchSnapshot(
       schemaVersion: version,
       matchId: object.string('matchId'),
       mode: enumByName(GameMode.values, object.string('mode'), 'mode'),
-      settings: MatchSettings.fromJson(object.object('settings').asMap()),
+      settings: settings,
       roster: [
         for (final player in object.objectList('roster'))
           Player.fromJson(player.asMap()),
@@ -180,9 +193,7 @@ class MatchSnapshot {
       ],
       timer: TurnClock.fromJson(object.object('timer').asMap()),
       updatedAt: DateTime.parse(object.string('updatedAt')).toUtc(),
-      board: version == boardSchemaVersion
-          ? BottleBoard.fromJson(object.object('board').asMap())
-          : null,
+      board: board,
     );
   }
 }

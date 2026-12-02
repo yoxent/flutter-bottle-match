@@ -46,8 +46,14 @@ class _EditPlayerScreenState extends ConsumerState<EditPlayerScreen> {
   late int _avatarIndex;
 
   static const _figmaNameFieldAsset = 'assets/images/figma/name-field.png';
-  static const _figmaNameFieldWidth = 342.0;
-  static const _figmaNameFieldHeight = 104.0;
+
+  /// `name-field.png` is 378×135 with blur bleed around a 342×104 face.
+  static const _figmaNameFieldImageWidth = 378.0;
+  static const _figmaNameFieldImageHeight = 135.0;
+  static const _figmaNameFieldFaceWidth = 342.0;
+  static const _figmaNameFieldBleedX =
+      (_figmaNameFieldImageWidth - _figmaNameFieldFaceWidth) / 2;
+  static const _figmaNameFieldBleedTop = 4.0;
   static const _figmaPreviewSize = 104.0;
   static const _figmaCellAvatarSize = 42.0;
   static const _figmaContentGap = 12.0;
@@ -174,43 +180,50 @@ class _EditPlayerScreenState extends ConsumerState<EditPlayerScreen> {
 
   Widget _buildFigmaBody(PlayerFace face) {
     return Center(
-      child: SizedBox(
-        width: _figmaNameFieldWidth,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _FigmaNameField(controller: _name),
-            const SizedBox(height: _figmaContentGap),
-            SizedBox(
-              height: _figmaPreviewSize,
-              child: Center(
-                child: Hero(
-                  tag: 'player-avatar-${widget.index}',
-                  child: ClipOval(
-                    child: PlayerFaceImage(face: face, size: _figmaPreviewSize),
+      child: Column(
+        children: [
+          _FigmaNameField(controller: _name),
+          const SizedBox(height: _figmaContentGap),
+          SizedBox(
+            width: _figmaNameFieldFaceWidth,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: _figmaPreviewSize,
+                  child: Center(
+                    child: Hero(
+                      tag: 'player-avatar-${widget.index}',
+                      child: ClipOval(
+                        child: PlayerFaceImage(
+                          face: face,
+                          size: _figmaPreviewSize,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(height: _figmaContentGap),
+                Text(
+                  'CHOOSE A MASCOT',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.headline.copyWith(
+                    fontFamily: AppFontFamily.display,
+                    height: 28 / 22,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: _figmaContentGap),
+                _MascotGrid(
+                  avatarIndex: _avatarIndex,
+                  usedAvatars: widget.usedAvatars,
+                  figma: true,
+                  onSelect: (index) => setState(() => _avatarIndex = index),
+                ),
+              ],
             ),
-            const SizedBox(height: _figmaContentGap),
-            Text(
-              'CHOOSE A MASCOT',
-              textAlign: TextAlign.center,
-              style: AppTypography.headline.copyWith(
-                fontFamily: AppFontFamily.display,
-                height: 28 / 22,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: _figmaContentGap),
-            _MascotGrid(
-              avatarIndex: _avatarIndex,
-              usedAvatars: widget.usedAvatars,
-              figma: true,
-              onSelect: (index) => setState(() => _avatarIndex = index),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -229,65 +242,78 @@ class _FigmaNameField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const bleedX = _EditPlayerScreenState._figmaNameFieldBleedX;
+    const bleedTop = _EditPlayerScreenState._figmaNameFieldBleedTop;
+    // 342 layout width; 378 image + blur paints into page gutters.
     return SizedBox(
-      width: _EditPlayerScreenState._figmaNameFieldWidth,
-      height: _EditPlayerScreenState._figmaNameFieldHeight,
-      child: Stack(
-        children: [
-          IgnorePointer(
-            child: Image.asset(
-              _EditPlayerScreenState._figmaNameFieldAsset,
-              width: _EditPlayerScreenState._figmaNameFieldWidth,
-              height: _EditPlayerScreenState._figmaNameFieldHeight,
-              filterQuality: FilterQuality.high,
-              excludeFromSemantics: true,
-            ),
-          ),
-          Positioned(
-            left: 24,
-            top: 16,
-            right: 24,
-            child: Text(
-              'PLAYER NAME',
-              style: AppTypography.crewPlayerSeat.copyWith(
-                color: AppColors.figmaCaption,
-              ),
-            ),
-          ),
-          Positioned(
-            left: 24,
-            top: 42,
-            right: 24,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: _EditPlayerScreenState._figmaInputFill,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: TextField(
-                key: const Key('edit-player-name'),
-                controller: controller,
-                maxLength: MatchConstraints.maxNameLength,
-                textCapitalization: TextCapitalization.words,
-                style: AppTypography.crewPlayerName,
-                cursorColor: Colors.white,
-                inputFormatters: [
-                  LengthLimitingTextInputFormatter(
-                    MatchConstraints.maxNameLength,
-                  ),
-                ],
-                decoration: const InputDecoration(
-                  counterText: '',
-                  isDense: true,
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  border: InputBorder.none,
+      width: _EditPlayerScreenState._figmaNameFieldFaceWidth,
+      height: _EditPlayerScreenState._figmaNameFieldImageHeight,
+      child: OverflowBox(
+        alignment: Alignment.center,
+        minWidth: _EditPlayerScreenState._figmaNameFieldImageWidth,
+        maxWidth: _EditPlayerScreenState._figmaNameFieldImageWidth,
+        child: SizedBox(
+          width: _EditPlayerScreenState._figmaNameFieldImageWidth,
+          height: _EditPlayerScreenState._figmaNameFieldImageHeight,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              IgnorePointer(
+                child: Image.asset(
+                  _EditPlayerScreenState._figmaNameFieldAsset,
+                  width: _EditPlayerScreenState._figmaNameFieldImageWidth,
+                  height: _EditPlayerScreenState._figmaNameFieldImageHeight,
+                  filterQuality: FilterQuality.high,
+                  excludeFromSemantics: true,
                 ),
               ),
-            ),
+              Positioned(
+                left: bleedX + 24,
+                top: bleedTop + 16,
+                right: bleedX + 24,
+                child: Text(
+                  'PLAYER NAME',
+                  style: AppTypography.crewPlayerSeat.copyWith(
+                    color: AppColors.figmaCaption,
+                  ),
+                ),
+              ),
+              Positioned(
+                left: bleedX + 24,
+                top: bleedTop + 42,
+                right: bleedX + 24,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: _EditPlayerScreenState._figmaInputFill,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: TextField(
+                    key: const Key('edit-player-name'),
+                    controller: controller,
+                    maxLength: MatchConstraints.maxNameLength,
+                    textCapitalization: TextCapitalization.words,
+                    style: AppTypography.crewPlayerName,
+                    cursorColor: Colors.white,
+                    inputFormatters: [
+                      LengthLimitingTextInputFormatter(
+                        MatchConstraints.maxNameLength,
+                      ),
+                    ],
+                    decoration: const InputDecoration(
+                      counterText: '',
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      border: InputBorder.none,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

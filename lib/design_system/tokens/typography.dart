@@ -99,6 +99,16 @@ abstract final class AppTypography {
     color: AppColors.creamMuted,
   );
 
+  /// Settings cartridge row label (Baloo 2 SemiBold 16 / 22).
+  static const settingsRow = TextStyle(
+    fontFamily: AppFontFamily.display,
+    fontSize: 16,
+    height: 22 / 16,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    color: Colors.white,
+  );
+
   static const stageKicker = TextStyle(
     fontFamily: AppFontFamily.header,
     fontSize: 14,

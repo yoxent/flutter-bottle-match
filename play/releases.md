@@ -27,7 +27,7 @@ Bottle Match is a party puzzle for one shared phone. Add your names, sit togethe
 
 Each round hides an order of bottles. On your turn, rearrange them and submit one arrangement. The app tells you how many bottles are already in the correct place, then hands the phone to the next player. The first exact order wins the round.
 
-Set the table before you play. Choose 2 to 10 players and 5 to 15 bottles. The goal can be the first player to a number of round wins, or one chosen player’s goal. Turn order can be Linear, Snake, Rotating, or Random. A turn timer can be off, or 10, 20, or 30 seconds.
+Set the table before you play. Choose 2 to 10 players and 5 to 10 bottles. The goal can be the first player to a number of round wins, or one chosen player’s goal. Turn order can be Linear, Snake, Rotating, or Random. A turn timer can be off, or 10, 20, or 30 seconds.
 
 Every round shows the turn order before it begins. A wrong check leaves the board where the last player put it. A correct arrangement scores one point, and nothing else scores. Once everyone has taken three turns, the table can reveal one bottle that is already in the right place. Reach the goal and that player is the champion.
 
@@ -59,7 +59,7 @@ Bottle Match is a party puzzle for one shared phone. Add your names, sit togethe
 
 Each round hides an order of bottles. On your turn, rearrange them and submit one arrangement. The app tells you how many bottles are already in the correct place, then hands the phone to the next player. The first exact order wins the round.
 
-Set the table before you play. Choose 2 to 10 players and 5 to 15 bottles. The goal can be the first player to a number of round wins, or one chosen player’s goal. Turn order can be Linear, Snake, Rotating, or Random. A turn timer can be off, or 10, 20, or 30 seconds.
+Set the table before you play. Choose 2 to 10 players and 5 to 10 bottles. The goal can be the first player to a number of round wins, or one chosen player’s goal. Turn order can be Linear, Snake, Rotating, or Random. A turn timer can be off, or 10, 20, or 30 seconds.
 
 Every round shows the turn order before it begins. A wrong check leaves the board where the last player put it. A correct arrangement scores one point, and nothing else scores. Once everyone has taken three turns, the table can reveal one bottle that is already in the right place. Reach the goal and that player is the champion.
 

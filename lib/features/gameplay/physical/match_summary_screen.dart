@@ -331,6 +331,11 @@ class _ReviewPlayersTicket extends StatelessWidget {
     color: AppColors.figmaTicketTitle,
   );
 
+  static const _rosterGap = 8.0;
+
+  /// Figma `Scroll content` (449:9443) width inside the 304-wide roster.
+  static const _rosterContentWidth = 264.0;
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
@@ -362,8 +367,7 @@ class _ReviewPlayersTicket extends StatelessWidget {
                       CircleIconButton(
                         key: const Key('edit-players-summary'),
                         tooltip: 'Edit Players',
-                        icon: Icons.edit,
-                        scale: 0.75,
+                        iconAsset: CircleIconButton.editAsset,
                         onPressed: onEdit,
                       ),
                     ],
@@ -374,24 +378,193 @@ class _ReviewPlayersTicket extends StatelessWidget {
                 ),
                 SizedBox(
                   height: 80,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: roster.length,
-                    separatorBuilder: (context, index) =>
-                        const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      return _PlayerChip(
-                        index: index,
-                        name: names[index],
-                        face: playerFaceFor(roster[index].avatarIndex),
-                      );
-                    },
+                  child: _ScrollableRoster(
+                    names: names,
+                    roster: roster,
+                    gap: _rosterGap,
+                    fallbackViewportWidth: _rosterContentWidth,
                   ),
                 ),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Horizontal roster with edge arrows (`next.png`) that hide at that end.
+class _ScrollableRoster extends StatefulWidget {
+  const _ScrollableRoster({
+    required this.names,
+    required this.roster,
+    required this.gap,
+    required this.fallbackViewportWidth,
+  });
+
+  final List<String> names;
+  final List<Player> roster;
+  final double gap;
+  final double fallbackViewportWidth;
+
+  static const _arrowAsset = 'assets/images/figma/next.png';
+
+  /// Design draws `Next / Rendered artwork` at 20×20 (asset file is 40×40).
+  static const _arrowSize = 20.0;
+
+  /// 20px gutters on the 304 roster; scroll content stays 264 and never under arrows.
+  static const _contentInset = 20.0;
+
+  @override
+  State<_ScrollableRoster> createState() => _ScrollableRosterState();
+}
+
+class _ScrollableRosterState extends State<_ScrollableRoster> {
+  final _controller = ScrollController();
+  var _showLeft = false;
+  var _showRight = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_updateArrows);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _updateArrows());
+  }
+
+  @override
+  void didUpdateWidget(covariant _ScrollableRoster oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.roster.length != widget.roster.length) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _updateArrows());
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_updateArrows);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _updateArrows() {
+    if (!_controller.hasClients) {
+      return;
+    }
+    final position = _controller.position;
+    final showLeft = position.maxScrollExtent > 0.5 && position.pixels > 0.5;
+    final showRight =
+        position.maxScrollExtent > 0.5 &&
+        position.pixels < position.maxScrollExtent - 0.5;
+    if (showLeft == _showLeft && showRight == _showRight) {
+      return;
+    }
+    setState(() {
+      _showLeft = showLeft;
+      _showRight = showRight;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Roster 304: arrows live only in the 20px side gutters; clipped scroll
+    // content is the middle 264 so chips never paint under the arrows.
+    return Stack(
+      fit: StackFit.expand,
+      clipBehavior: Clip.hardEdge,
+      children: [
+        Positioned(
+          left: _ScrollableRoster._contentInset,
+          right: _ScrollableRoster._contentInset,
+          top: 0,
+          bottom: 0,
+          child: ClipRect(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final viewport = constraints.maxWidth.isFinite
+                    ? constraints.maxWidth
+                    : widget.fallbackViewportWidth;
+                return NotificationListener<ScrollMetricsNotification>(
+                  onNotification: (_) {
+                    _updateArrows();
+                    return false;
+                  },
+                  child: ScrollConfiguration(
+                    behavior: ScrollConfiguration.of(
+                      context,
+                    ).copyWith(scrollbars: false),
+                    child: SingleChildScrollView(
+                      controller: _controller,
+                      scrollDirection: Axis.horizontal,
+                      physics: const ClampingScrollPhysics(),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minWidth: viewport),
+                        child: Row(
+                          // Figma scroll content: primary CENTER, gap 8.
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            for (
+                              var index = 0;
+                              index < widget.roster.length;
+                              index++
+                            ) ...[
+                              if (index > 0) SizedBox(width: widget.gap),
+                              _PlayerChip(
+                                index: index,
+                                name: widget.names[index],
+                                face: playerFaceFor(
+                                  widget.roster[index].avatarIndex,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+        if (_showLeft)
+          const Positioned(
+            left: 0,
+            width: _ScrollableRoster._contentInset,
+            top: 0,
+            bottom: 0,
+            child: _RosterScrollArrow(flipX: true),
+          ),
+        if (_showRight)
+          const Positioned(
+            right: 0,
+            width: _ScrollableRoster._contentInset,
+            top: 0,
+            bottom: 0,
+            child: _RosterScrollArrow(flipX: false),
+          ),
+      ],
+    );
+  }
+}
+
+class _RosterScrollArrow extends StatelessWidget {
+  const _RosterScrollArrow({required this.flipX});
+
+  final bool flipX;
+
+  @override
+  Widget build(BuildContext context) {
+    final arrow = Image.asset(
+      _ScrollableRoster._arrowAsset,
+      width: _ScrollableRoster._arrowSize,
+      height: _ScrollableRoster._arrowSize,
+      filterQuality: FilterQuality.high,
+      excludeFromSemantics: true,
+    );
+    return IgnorePointer(
+      child: Center(
+        child: flipX ? Transform.flip(flipX: true, child: arrow) : arrow,
       ),
     );
   }
@@ -427,11 +600,12 @@ class _ReviewRulesTicket extends StatelessWidget {
     color: AppColors.figmaTicketFactLabel,
   );
 
-  static const _factValue = TextStyle(
+  /// Win condition value (Baloo 2 ExtraBold 20 / 26).
+  static const _winValue = TextStyle(
     fontFamily: AppFontFamily.display,
-    fontSize: 18,
-    height: 26 / 18,
-    fontWeight: FontWeight.w700,
+    fontSize: 20,
+    height: 26 / 20,
+    fontWeight: FontWeight.w800,
     color: AppColors.figmaTicketFactValue,
   );
 
@@ -442,6 +616,10 @@ class _ReviewRulesTicket extends StatelessWidget {
     fontWeight: FontWeight.w700,
     color: AppColors.figmaTicketTimerValue,
   );
+
+  static const _timerColumnWidth = 77.0;
+  static const _summaryTopPad = 12.0;
+  static const _summaryGap = 8.0;
 
   @override
   Widget build(BuildContext context) {
@@ -474,8 +652,7 @@ class _ReviewRulesTicket extends StatelessWidget {
                       CircleIconButton(
                         key: const Key('edit-rules-summary'),
                         tooltip: 'Edit Match Rules',
-                        icon: Icons.edit,
-                        scale: 0.75,
+                        iconAsset: CircleIconButton.editAsset,
                         onPressed: onEdit,
                       ),
                     ],
@@ -488,27 +665,31 @@ class _ReviewRulesTicket extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      const SizedBox(height: _summaryTopPad),
                       Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Expanded(
                             child: _Fact(
                               label: 'WIN CONDITION',
                               value: winConditionSummary(roster, settings),
                               labelStyle: _factLabel,
-                              valueStyle: _factValue,
+                              valueStyle: _winValue,
                             ),
                           ),
                           const SizedBox(width: 12),
-                          _Fact(
-                            label: 'TURN TIMER',
-                            value: timerCardLabel(settings.timer),
-                            labelStyle: _factLabel,
-                            valueStyle: _timerValue,
+                          SizedBox(
+                            width: _timerColumnWidth,
+                            child: _Fact(
+                              label: 'TURN TIMER',
+                              value: timerCardLabel(settings.timer),
+                              labelStyle: _factLabel,
+                              valueStyle: _timerValue,
+                            ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: _summaryGap),
                       Expanded(
                         child: _ReviewBottleRack(count: settings.bottleCount),
                       ),
@@ -563,37 +744,61 @@ class _ReviewBottleRack extends StatelessWidget {
   final int count;
 
   static const _bgAsset = 'assets/images/figma/bottle-rack-bg.png';
+
+  /// Figma `449:9530` design size; scales down when the ticket is tighter.
   static const _bgWidth = 304.0;
   static const _bgHeight = 232.0;
+  static const _clipRadius = 15.0;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: SizedBox(
-        width: _bgWidth,
-        height: _bgHeight,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Image.asset(
-              _bgAsset,
-              width: _bgWidth,
-              height: _bgHeight,
-              filterQuality: FilterQuality.high,
-              excludeFromSemantics: true,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxW = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : _bgWidth;
+        final maxH = constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : _bgHeight;
+        final scale = (maxW / _bgWidth < maxH / _bgHeight)
+            ? maxW / _bgWidth
+            : maxH / _bgHeight;
+        final width = _bgWidth * scale.clamp(0.0, 1.0);
+        final height = _bgHeight * scale.clamp(0.0, 1.0);
+
+        final clamped = scale.clamp(0.0, 1.0);
+        return Center(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(_clipRadius * clamped),
+            child: SizedBox(
+              width: width,
+              height: height,
+              child: Stack(
+                fit: StackFit.expand,
+                clipBehavior: Clip.hardEdge,
+                children: [
+                  Image.asset(
+                    _bgAsset,
+                    width: width,
+                    height: height,
+                    filterQuality: FilterQuality.high,
+                    excludeFromSemantics: true,
+                  ),
+                  FittedShelfRack(
+                    itemCount: count,
+                    itemBuilder: (context, index) {
+                      return MilkBottle(
+                        asset: bottleFaceFor(index).asset,
+                        selected: false,
+                      );
+                    },
+                  ),
+                ],
+              ),
             ),
-            FittedShelfRack(
-              itemCount: count,
-              itemBuilder: (context, index) {
-                return MilkBottle(
-                  asset: bottleFaceFor(index).asset,
-                  selected: false,
-                );
-              },
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -605,6 +810,28 @@ class _PlayerChip extends StatelessWidget {
     required this.face,
   });
 
+  static const width = 70.0;
+  static const height = 80.0;
+  static const _avatarSize = 40.0;
+
+  static const _nameStyle = TextStyle(
+    fontFamily: AppFontFamily.display,
+    fontSize: 16,
+    height: 20 / 16,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    color: AppColors.figmaTicketPlayerName,
+  );
+
+  static const _seatStyle = TextStyle(
+    fontFamily: AppFontFamily.display,
+    fontSize: 10,
+    height: 13 / 10,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 10 * 0.05,
+    color: AppColors.figmaTicketPlayerSeat,
+  );
+
   final int index;
   final String name;
   final PlayerFace face;
@@ -613,34 +840,33 @@ class _PlayerChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final seat = (index + 1).toString().padLeft(2, '0');
     return SizedBox(
-      width: 70,
-      height: 80,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          ClipOval(child: PlayerFaceImage(face: face, size: 48)),
-          const SizedBox(height: 1),
-          Text(
-            name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: AppTypography.crewPlayerName.copyWith(
-              fontSize: 12,
-              height: 14 / 12,
+      width: width,
+      height: height,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 1),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ClipOval(
+              child: PlayerFaceImage(face: face, size: _avatarSize),
             ),
-          ),
-          Text(
-            'PLAYER $seat',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.crewPlayerSeat.copyWith(
-              fontSize: 10,
-              height: 12 / 10,
-              color: AppColors.figmaCaption,
+            const SizedBox(height: 1),
+            Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: _nameStyle,
             ),
-          ),
-        ],
+            Text(
+              'PLAYER $seat',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: _seatStyle,
+            ),
+          ],
+        ),
       ),
     );
   }

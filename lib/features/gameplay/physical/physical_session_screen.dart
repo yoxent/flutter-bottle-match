@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../application/audio/button_press.dart';
@@ -13,6 +12,7 @@ import '../../../application/controllers/settings_controller.dart';
 import '../../../design_system/components/action_footer.dart';
 import '../../../design_system/components/buttons/game_button.dart';
 import '../../../design_system/components/game_page.dart';
+import '../../settings/settings_panel.dart';
 import '../../../design_system/tokens/colors.dart';
 import '../../../design_system/tokens/radii.dart';
 import '../../../design_system/tokens/spacing.dart';
@@ -26,8 +26,7 @@ import '../../../domain/rules/bottle_round.dart';
 import '../../../domain/rules/goal_evaluation.dart';
 import '../../../domain/rules/phase_transition.dart';
 import '../../../domain/rules/player_names.dart';
-import '../board/bottle_rack.dart';
-import 'guess_feedback_view.dart';
+import 'digital_play_view.dart';
 import 'match_copy.dart';
 import 'setup_draft.dart';
 import 'player_faces.dart';
@@ -43,7 +42,7 @@ class PhysicalSessionScreen extends ConsumerStatefulWidget {
 }
 
 class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   Timer? _ticker;
   String? _error;
   String? _winnerId;
@@ -51,18 +50,61 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
   var _leaving = false;
   var _allowPop = false;
   var _guessFeedback = false;
+  var _solvedReveal = false;
+  late final AnimationController _settingsMotion;
+  var _settingsOpen = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _settingsMotion = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 320),
+    );
   }
 
   @override
   void dispose() {
     _ticker?.cancel();
+    _settingsMotion.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  bool get _reduceMotion {
+    return ref
+        .read(settingsControllerProvider)
+        .maybeWhen(data: (value) => value.reducedMotion, orElse: () => true);
+  }
+
+  Future<void> _openSettings() async {
+    if (_settingsOpen) {
+      return;
+    }
+    setState(() => _settingsOpen = true);
+    if (_reduceMotion) {
+      _settingsMotion.value = 1;
+      return;
+    }
+    await _settingsMotion.forward();
+  }
+
+  Future<void> _closeSettings() async {
+    if (!_settingsOpen) {
+      return;
+    }
+    if (_reduceMotion) {
+      _settingsMotion.value = 0;
+      if (mounted) {
+        setState(() => _settingsOpen = false);
+      }
+      return;
+    }
+    await _settingsMotion.reverse();
+    if (mounted) {
+      setState(() => _settingsOpen = false);
+    }
   }
 
   @override
@@ -88,8 +130,9 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
     final swapping = _isSwapping(snapshot);
     final gating = _isTurnGate(snapshot);
     final opening = snapshot?.phase == MatchPhase.roundIntroduction;
-    final feedback = _guessFeedback && gating;
-    final stage = opening || (gating && !feedback);
+    final digitalPlay = swapping || _guessFeedback;
+    final passStage = gating && !_guessFeedback;
+    final stage = opening || digitalPlay || passStage;
     final locked = _playLocked(snapshot);
     return PopScope(
       canPop: _allowPop,
@@ -107,9 +150,7 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
             showBack: !stage && !locked,
             bleed: stage,
             onBack: () => unawaited(_leave()),
-            actions: swapping || feedback
-                ? _boardActions(snapshot!, showClock: swapping)
-                : const [],
+            actions: const [],
             body: session.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, _) => Text('$error'),
@@ -139,16 +180,20 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
                     );
                   },
                   onBack: () => unawaited(_leave()),
-                  guessFeedback: _guessFeedback && _isTurnGate(snapshot),
+                  onOpenSettings: () => unawaited(_openSettings()),
+                  guessFeedback: _guessFeedback,
+                  solvedReveal: _solvedReveal,
                   onCheck: _checkArrangement,
+                  onDismissDigitalFeedback: _dismissDigitalFeedback,
+                  onDigitalPlayPause: () => unawaited(_pauseFromDigitalPlay()),
                 );
               },
             ),
           ),
-          if (feedback && snapshot != null)
-            GuessFeedbackView(
-              snapshot: snapshot,
-              onNext: () => setState(() => _guessFeedback = false),
+          if (_settingsOpen)
+            SettingsPanel(
+              animation: _settingsMotion,
+              onClose: () => unawaited(_closeSettings()),
             ),
         ],
       ),
@@ -229,15 +274,40 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
       return;
     }
     final after = ref.read(matchSessionProvider).asData?.value;
-    final feedback =
+    final guessed =
         error == null &&
         before?.phase == MatchPhase.activeTurn &&
-        after?.phase == MatchPhase.playerHandoff &&
         (after?.board?.guesses.length ?? 0) >
             (before?.board?.guesses.length ?? 0);
+    final failHandoff = guessed && after?.phase == MatchPhase.playerHandoff;
+    final winReveal =
+        guessed &&
+        (after?.phase == MatchPhase.roundResult ||
+            after?.phase == MatchPhase.championship);
     setState(() {
       _error = error;
-      _guessFeedback = feedback;
+      _guessFeedback = failHandoff || winReveal;
+      _solvedReveal = winReveal;
+    });
+  }
+
+  void _dismissDigitalFeedback() {
+    setState(() {
+      _guessFeedback = false;
+      _solvedReveal = false;
+    });
+  }
+
+  Future<void> _pauseFromDigitalPlay() async {
+    if (_guessFeedback) {
+      setState(() {
+        _guessFeedback = false;
+        _solvedReveal = false;
+      });
+    }
+    await _run(() async {
+      await ref.read(matchSessionProvider.notifier).pauseForInterruption();
+      return null;
     });
   }
 
@@ -274,48 +344,6 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
         context.pop();
       }
     });
-  }
-
-  List<Widget> _boardActions(
-    MatchSnapshot snapshot, {
-    required bool showClock,
-  }) {
-    final timerOn = snapshot.settings.timer != TurnTimerDuration.off;
-    return [
-      if (showClock && timerOn)
-        Text(
-          formatRemaining(snapshot.timer.remainingAt(DateTime.now())),
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-      buttonTap(
-        ref,
-        onPressed: () => unawaited(
-          _run(() async {
-            await ref
-                .read(matchSessionProvider.notifier)
-                .pauseForInterruption();
-            return null;
-          }),
-        ),
-        child: IconButton(
-          tooltip: 'Pause',
-          onPressed: () => unawaited(
-            _run(() async {
-              await ref
-                  .read(matchSessionProvider.notifier)
-                  .pauseForInterruption();
-              return null;
-            }),
-          ),
-          icon: const Icon(FLucideIcons.pause),
-          color: AppColors.cream,
-          constraints: const BoxConstraints(
-            minWidth: AppTouch.minimum,
-            minHeight: AppTouch.minimum,
-          ),
-        ),
-      ),
-    ];
   }
 }
 
@@ -362,8 +390,12 @@ class _SessionBody extends ConsumerWidget {
     required this.onHome,
     required this.onChangeSettings,
     required this.onBack,
+    required this.onOpenSettings,
     required this.guessFeedback,
+    required this.solvedReveal,
     required this.onCheck,
+    required this.onDismissDigitalFeedback,
+    required this.onDigitalPlayPause,
   });
 
   final MatchSnapshot snapshot;
@@ -374,8 +406,12 @@ class _SessionBody extends ConsumerWidget {
   final VoidCallback onHome;
   final VoidCallback onChangeSettings;
   final VoidCallback onBack;
+  final VoidCallback onOpenSettings;
   final bool guessFeedback;
+  final bool solvedReveal;
   final VoidCallback onCheck;
+  final VoidCallback onDismissDigitalFeedback;
+  final VoidCallback onDigitalPlayPause;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -390,6 +426,7 @@ class _SessionBody extends ConsumerWidget {
           await notifier.pauseForInterruption();
           return null;
         }),
+        onSettings: onOpenSettings,
       );
     }
     final reducedMotion = ref
@@ -408,14 +445,20 @@ class _SessionBody extends ConsumerWidget {
       reducedMotion: reducedMotion,
       goal: goal,
     );
-    if (_isTurnGate(snapshot) && guessFeedback) {
-      final board = snapshot.board!;
-      return IgnorePointer(
-        child: BottleRack(
-          arrangement: board.pending,
-          opening: board.labelOrder,
-          onSwap: (_, _) {},
-        ),
+    if ((guessFeedback || _isSwapping(snapshot)) &&
+        snapshot.phase != MatchPhase.paused) {
+      return DigitalPlayView(
+        snapshot: snapshot,
+        feedback: guessFeedback,
+        solvedReveal: solvedReveal,
+        reducedMotion: reducedMotion,
+        error: error,
+        onSwap: (from, to) =>
+            onRun(() => notifier.moveBottle(from: from, to: to)),
+        onUndo: () => onRun(notifier.undoBottleMove),
+        onCheck: onCheck,
+        onDismiss: onDismissDigitalFeedback,
+        onPause: onDigitalPlayPause,
       );
     }
     if (_isTurnGate(snapshot)) {
@@ -427,28 +470,6 @@ class _SessionBody extends ConsumerWidget {
           await notifier.pauseForInterruption();
           return null;
         }),
-      );
-    }
-    if (_isSwapping(snapshot)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _SwapStatus(snapshot: snapshot),
-          const SizedBox(height: AppSpacing.xs),
-          Expanded(
-            child: BottleRack(
-              arrangement: snapshot.board!.pending,
-              opening: snapshot.board!.labelOrder,
-              onSwap: (from, to) =>
-                  onRun(() => notifier.moveBottle(from: from, to: to)),
-            ),
-          ),
-          if (error != null) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Text(error!, style: Theme.of(context).textTheme.bodyLarge),
-          ],
-          ActionFooter(child: phase.actions.single),
-        ],
       );
     }
     final celebrate = _celebratesRound(snapshot);
@@ -536,14 +557,7 @@ class _SessionBody extends ConsumerWidget {
           ],
         ],
         actions: [
-          if (snapshot.judgesGuesses)
-            _primary(
-              key: const Key('check-arrangement'),
-              label: 'Check arrangement',
-              color: AppColors.hotPink,
-              onPressed: onCheck,
-            )
-          else ...[
+          if (!snapshot.judgesGuesses) ...[
             _primary(
               key: const Key('record-winner'),
               label: 'Record round winner',
@@ -1038,45 +1052,6 @@ class _QuietButton extends ConsumerWidget {
           child: Text(label),
         ),
       ),
-    );
-  }
-}
-
-class _SwapStatus extends StatelessWidget {
-  const _SwapStatus({required this.snapshot});
-
-  final MatchSnapshot snapshot;
-
-  @override
-  Widget build(BuildContext context) {
-    final guesses = snapshot.board?.guesses ?? const <BottleGuess>[];
-    final latest = guesses.isEmpty ? null : guesses.last.correct;
-    final total = snapshot.board?.target.length;
-    final hint = snapshot.board?.hint;
-    final detail = [
-      'Round ${snapshot.roundNumber}',
-      'Next ${nextPlayerName(snapshot)}',
-      if (latest != null && total != null) '$latest of $total correct',
-    ].join(' · ');
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          detail,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.labelLarge,
-        ),
-        if (hint != null) ...[
-          const SizedBox(height: AppSpacing.xxs),
-          Text(
-            'Position ${hint.position + 1} is ${roundBottleLetter(snapshot.board!.labelOrder, hint.bottle)}.',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
-        ],
-      ],
     );
   }
 }

@@ -50,7 +50,8 @@ void main() {
     await _tap(tester, 'got-it');
 
     expect(find.byKey(const Key('begin-round')), findsOneWidget);
-    await _back(tester);
+    expect(find.byTooltip('Back'), findsNothing);
+    await _systemBack(tester);
 
     expect(find.text('How to play'), findsOneWidget);
     expect(find.text('Create A Match'), findsNothing);
@@ -119,6 +120,13 @@ void main() {
 
 Future<void> _back(WidgetTester tester) async {
   await tester.tap(find.byTooltip('Back'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _systemBack(WidgetTester tester) async {
+  // Round opening has no header Back; leave via the system/route pop path.
+  final handled = await tester.binding.handlePopRoute();
+  expect(handled, isTrue);
   await tester.pumpAndSettle();
 }
 

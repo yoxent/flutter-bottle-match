@@ -6,6 +6,7 @@ import '../../../application/controllers/settings_controller.dart';
 import '../../../design_system/components/buttons/circle_icon_button.dart';
 import '../../../design_system/components/buttons/primary_button.dart';
 import '../../../design_system/components/game_page.dart';
+import '../../../design_system/components/panel_small.dart';
 import '../../../design_system/tokens/colors.dart';
 import '../../../design_system/tokens/spacing.dart';
 import '../../../design_system/tokens/typography.dart';
@@ -32,11 +33,16 @@ class MatchSetupScreen extends ConsumerStatefulWidget {
 
 class _MatchSetupScreenState extends ConsumerState<MatchSetupScreen>
     with SingleTickerProviderStateMixin {
-  static const _panelAsset = 'assets/images/figma/panel.png';
   static const _panelTimerAsset = 'assets/images/figma/panel-timer.png';
-  static const _panelWidth = 342.0;
-  static const _panelHeight = 84.0;
-  static const _panelTimerHeight = 116.0;
+  static const _panelWidth = PanelSmall.faceWidth;
+
+  /// `panel-timer.png` is 378×147 with blur bleed around a 342×116 face.
+  static const _panelTimerImageWidth = 378.0;
+  static const _panelTimerImageHeight = 147.0;
+  static const _panelTimerBleedX = (_panelTimerImageWidth - _panelWidth) / 2;
+  static const _panelTimerBleedTop = 4.0;
+  static const _panelTimerBleedBottom =
+      _panelTimerImageHeight - 116.0 - _panelTimerBleedTop;
   static const _timerPillNarrowDefault =
       'assets/images/figma/timer-pill-narrow-default.png';
   static const _timerPillNarrowSelected =
@@ -279,74 +285,56 @@ class _FigmaRuleStepper extends StatelessWidget {
     return Center(
       child: Semantics(
         label: '$value',
-        child: SizedBox(
-          width: _MatchSetupScreenState._panelWidth,
-          height: _MatchSetupScreenState._panelHeight,
-          child: Stack(
-            alignment: Alignment.center,
+        child: PanelSmallShell(
+          contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: Row(
             children: [
-              IgnorePointer(
-                child: Image.asset(
-                  _MatchSetupScreenState._panelAsset,
-                  width: _MatchSetupScreenState._panelWidth,
-                  height: _MatchSetupScreenState._panelHeight,
-                  filterQuality: FilterQuality.high,
-                  excludeFromSemantics: true,
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                child: Row(
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.crewPlayerName,
-                          ),
-                          Text(
-                            helper,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.crewPlayerSeat.copyWith(
-                              color: AppColors.figmaCaption,
-                            ),
-                          ),
-                        ],
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.crewPlayerName,
+                    ),
+                    Text(
+                      helper,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.crewPlayerSeat.copyWith(
+                        color: AppColors.figmaCaption,
                       ),
-                    ),
-                    CircleIconButton(
-                      key: fewerKey,
-                      tooltip: fewerTooltip,
-                      iconAsset: CircleIconButton.subtractAsset,
-                      scale: 0.75,
-                      onPressed: onFewer,
-                    ),
-                    SizedBox(
-                      width: 40,
-                      child: Text(
-                        '$value',
-                        textAlign: TextAlign.center,
-                        style: AppTypography.headline.copyWith(
-                          fontFamily: AppFontFamily.display,
-                          color: AppColors.figmaCount,
-                        ),
-                      ),
-                    ),
-                    CircleIconButton(
-                      key: moreKey,
-                      tooltip: moreTooltip,
-                      iconAsset: CircleIconButton.addAsset,
-                      scale: 0.75,
-                      onPressed: onMore,
                     ),
                   ],
                 ),
+              ),
+              CircleIconButton(
+                key: fewerKey,
+                tooltip: fewerTooltip,
+                iconAsset: CircleIconButton.subtractAsset,
+                scale: 0.75,
+                onPressed: onFewer,
+              ),
+              SizedBox(
+                width: 40,
+                child: Text(
+                  '$value',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.headline.copyWith(
+                    fontFamily: AppFontFamily.display,
+                    color: AppColors.figmaCount,
+                  ),
+                ),
+              ),
+              CircleIconButton(
+                key: moreKey,
+                tooltip: moreTooltip,
+                iconAsset: CircleIconButton.addAsset,
+                scale: 0.75,
+                onPressed: onMore,
               ),
             ],
           ),
@@ -364,54 +352,73 @@ class _FigmaTimerPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Layout footprint stays 342 (matches sibling panels / GamePage pad).
+    // Blur bleed paints outside via OverflowBox into the page gutters.
     return Center(
       child: SizedBox(
         width: _MatchSetupScreenState._panelWidth,
-        height: _MatchSetupScreenState._panelTimerHeight,
-        child: Stack(
+        height: _MatchSetupScreenState._panelTimerImageHeight,
+        child: OverflowBox(
           alignment: Alignment.center,
-          children: [
-            IgnorePointer(
-              child: Image.asset(
-                _MatchSetupScreenState._panelTimerAsset,
-                width: _MatchSetupScreenState._panelWidth,
-                height: _MatchSetupScreenState._panelTimerHeight,
-                filterQuality: FilterQuality.high,
-                excludeFromSemantics: true,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Turn timer',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.crewPlayerName,
+          minWidth: _MatchSetupScreenState._panelTimerImageWidth,
+          maxWidth: _MatchSetupScreenState._panelTimerImageWidth,
+          child: SizedBox(
+            width: _MatchSetupScreenState._panelTimerImageWidth,
+            height: _MatchSetupScreenState._panelTimerImageHeight,
+            child: Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: [
+                IgnorePointer(
+                  child: Image.asset(
+                    _MatchSetupScreenState._panelTimerAsset,
+                    width: _MatchSetupScreenState._panelTimerImageWidth,
+                    height: _MatchSetupScreenState._panelTimerImageHeight,
+                    filterQuality: FilterQuality.high,
+                    excludeFromSemantics: true,
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Row(
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    _MatchSetupScreenState._panelTimerBleedX + AppSpacing.lg,
+                    _MatchSetupScreenState._panelTimerBleedTop,
+                    _MatchSetupScreenState._panelTimerBleedX + AppSpacing.lg,
+                    _MatchSetupScreenState._panelTimerBleedBottom,
+                  ),
+                  child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final entry in TurnTimerDuration.values.indexed) ...[
-                        if (entry.$1 > 0) const SizedBox(width: AppSpacing.xs),
-                        _FigmaTimerPill(
-                          key: Key('timer-pill-${entry.$2.name}'),
-                          duration: entry.$2,
-                          label: _timerPillLabel(entry.$2),
-                          selected: timer == entry.$2,
-                          onTap: () => onSelect(entry.$2),
-                        ),
-                      ],
+                      Text(
+                        'Turn timer',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.crewPlayerName,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          for (final entry
+                              in TurnTimerDuration.values.indexed) ...[
+                            if (entry.$1 > 0)
+                              const SizedBox(width: AppSpacing.xs),
+                            _FigmaTimerPill(
+                              key: Key('timer-pill-${entry.$2.name}'),
+                              duration: entry.$2,
+                              label: _timerPillLabel(entry.$2),
+                              selected: timer == entry.$2,
+                              onTap: () => onSelect(entry.$2),
+                            ),
+                          ],
+                        ],
+                      ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

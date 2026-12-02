@@ -501,7 +501,10 @@ MatchSnapshot _discardPending(MatchSnapshot snapshot) {
     return snapshot;
   }
   return snapshot.copyWith(
-    board: board.copyWith(pending: List<int>.of(board.committed)),
+    board: board.copyWith(
+      pending: List<int>.of(board.committed),
+      clearUndoStack: true,
+    ),
   );
 }
 

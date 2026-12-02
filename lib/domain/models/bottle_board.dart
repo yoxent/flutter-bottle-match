@@ -53,6 +53,7 @@ class BottleBoard {
     this.guesses = const [],
     this.hint,
     this.practice = false,
+    this.undoStack = const [],
   });
 
   final List<int> target;
@@ -65,6 +66,7 @@ class BottleBoard {
   final List<BottleGuess> guesses;
   final BottleHint? hint;
   final bool practice;
+  final List<List<int>> undoStack;
 
   /// Positions that own this round's letters. Missing history uses identity.
   List<int> get labelOrder {
@@ -81,6 +83,8 @@ class BottleBoard {
     BottleHint? hint,
     bool clearHint = false,
     bool? practice,
+    List<List<int>>? undoStack,
+    bool clearUndoStack = false,
   }) {
     return BottleBoard(
       target: target,
@@ -90,6 +94,7 @@ class BottleBoard {
       guesses: guesses ?? this.guesses,
       hint: clearHint ? null : (hint ?? this.hint),
       practice: practice ?? this.practice,
+      undoStack: clearUndoStack ? const [] : (undoStack ?? this.undoStack),
     );
   }
 
@@ -101,6 +106,7 @@ class BottleBoard {
     'guesses': guesses.map((guess) => guess.toJson()).toList(),
     'hint': hint?.toJson(),
     'practice': practice,
+    'undoStack': undoStack,
   };
 
   factory BottleBoard.fromJson(Map<String, Object?> json) {
@@ -122,8 +128,31 @@ class BottleBoard {
           ? null
           : BottleHint.fromJson(JsonObject.parseMap(hint, 'hint').asMap()),
       practice: object.boolean('practice'),
+      undoStack: saved.containsKey('undoStack')
+          ? _intListList(object, 'undoStack')
+          : const [],
     );
   }
+}
+
+List<List<int>> _intListList(JsonObject object, String key) {
+  final value = object.asMap()[key];
+  if (value is! List) {
+    throw FormatException('Expected a list for $key.');
+  }
+  return [
+    for (final item in value)
+      if (item is List)
+        [
+          for (final element in item)
+            if (element is int)
+              element
+            else
+              throw FormatException('Expected integers in $key.'),
+        ]
+      else
+        throw FormatException('Expected lists in $key.'),
+  ];
 }
 
 List<int> _intList(JsonObject object, String key) {
