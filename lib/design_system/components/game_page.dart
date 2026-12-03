@@ -25,6 +25,8 @@ class GamePage extends ConsumerWidget {
   const GamePage({
     required this.body,
     this.title,
+    this.subtitle,
+    this.header,
     this.showBack = false,
     this.onBack,
     this.actions = const [],
@@ -44,7 +46,12 @@ class GamePage extends ConsumerWidget {
   static const double bleedContentTop =
       NavHeaderBackdrop.tileHeight + NavPearlSweep.tileHeight / 2;
 
+  /// Figma control row top inset inside the 108px header band (`117:3452`).
+  static const double controlsPaddingTop = FigmaNavHeader.controlsPaddingTop;
+
   final String? title;
+  final String? subtitle;
+  final Widget? header;
   final Widget body;
   final bool showBack;
   final VoidCallback? onBack;
@@ -66,7 +73,12 @@ class GamePage extends ConsumerWidget {
   /// When true, ornament shine stays still.
   final bool reducedMotion;
 
-  bool get _hasHeader => showBack || title != null || actions.isNotEmpty;
+  bool get _hasHeader =>
+      showBack ||
+      title != null ||
+      subtitle != null ||
+      actions.isNotEmpty ||
+      header != null;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -88,9 +100,7 @@ class GamePage extends ConsumerWidget {
     // Figma chrome follows UI template 643:16425 (no back). Gather (with back)
     // keeps the same surface; title sits beside the back control.
     // Controls sit on the header art at design padding (flush physical top).
-    final controlsTop = showFigmaChrome
-        ? FigmaNavHeader.controlsPaddingTop
-        : AppSpacing.md;
+    final controlsTop = _hasHeader ? controlsPaddingTop : AppSpacing.md;
     final controlsBottom = controlsTop + CircleIconButton.chromeSize;
     final chromeHeight = showFigmaChrome
         ? FigmaNavHeader.tileHeight
@@ -141,6 +151,15 @@ class GamePage extends ConsumerWidget {
                       child: const NavPearlSweep(),
                     ),
                     body,
+                    if (_hasHeader)
+                      _GamePageHeaderOverlay(
+                        header: header,
+                        title: title,
+                        subtitle: subtitle,
+                        showBack: showBack,
+                        onBack: onBack,
+                        actions: actions,
+                      ),
                   ],
                 )
               : Stack(
@@ -214,69 +233,13 @@ class GamePage extends ConsumerWidget {
                         child: HeroDanglingLights(reducedMotion: reducedMotion),
                       ),
                     if (_hasHeader)
-                      Positioned(
-                        top: controlsTop,
-                        left: 0,
-                        right: 0,
-                        height: CircleIconButton.chromeSize,
-                        child: _ViewportColumn(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg,
-                          ),
-                          child: showFigmaChrome
-                              ? _FigmaHeaderControls(
-                                  title: title,
-                                  showBack: showBack,
-                                  onBack: onBack,
-                                  actions: actions,
-                                )
-                              : Stack(
-                                  alignment: Alignment.center,
-                                  children: [
-                                    if (title != null)
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal:
-                                              CircleIconButton.chromeSize,
-                                        ),
-                                        child: Text(
-                                          title!,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          textAlign: TextAlign.center,
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.headlineSmall,
-                                        ),
-                                      ),
-                                    Row(
-                                      children: [
-                                        if (showBack)
-                                          CircleIconButton(
-                                            tooltip: 'Back',
-                                            iconAsset:
-                                                CircleIconButton.backAsset,
-                                            onPressed:
-                                                onBack ??
-                                                () =>
-                                                    Navigator.maybePop(context),
-                                          )
-                                        else
-                                          const SizedBox(
-                                            width: CircleIconButton.chromeSize,
-                                          ),
-                                        const Spacer(),
-                                        if (actions.isEmpty)
-                                          const SizedBox(
-                                            width: CircleIconButton.chromeSize,
-                                          )
-                                        else
-                                          ...actions,
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                        ),
+                      _GamePageHeaderOverlay(
+                        header: header,
+                        title: title,
+                        subtitle: subtitle,
+                        showBack: showBack,
+                        onBack: onBack,
+                        actions: actions,
                       ),
                   ],
                 ),
@@ -286,18 +249,58 @@ class GamePage extends ConsumerWidget {
   }
 }
 
-/// Figma UI template header controls (`643:16425`).
-///
-/// No back: title left, actions right. With back (Gather): back, then title.
-class _FigmaHeaderControls extends StatelessWidget {
-  const _FigmaHeaderControls({
+/// Header control row overlaid inside the header art band (bleed and non-bleed).
+class _GamePageHeaderOverlay extends StatelessWidget {
+  const _GamePageHeaderOverlay({
+    required this.header,
     required this.title,
+    required this.subtitle,
+    required this.showBack,
+    required this.onBack,
+    required this.actions,
+  });
+
+  final Widget? header;
+  final String? title;
+  final String? subtitle;
+  final bool showBack;
+  final VoidCallback? onBack;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      top: GamePage.controlsPaddingTop,
+      left: 0,
+      right: 0,
+      height: CircleIconButton.chromeSize,
+      child: _ViewportColumn(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        child: header ??
+            _GamePageDefaultHeaderControls(
+              title: title,
+              subtitle: subtitle,
+              showBack: showBack,
+              onBack: onBack,
+              actions: actions,
+            ),
+      ),
+    );
+  }
+}
+
+/// Default back / left title (+ subtitle) / trailing actions row.
+class _GamePageDefaultHeaderControls extends StatelessWidget {
+  const _GamePageDefaultHeaderControls({
+    required this.title,
+    required this.subtitle,
     required this.showBack,
     required this.onBack,
     required this.actions,
   });
 
   final String? title;
+  final String? subtitle;
   final bool showBack;
   final VoidCallback? onBack;
   final List<Widget> actions;
@@ -311,6 +314,7 @@ class _FigmaHeaderControls extends StatelessWidget {
     );
 
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         if (showBack) ...[
           CircleIconButton(
@@ -320,14 +324,29 @@ class _FigmaHeaderControls extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.sm),
         ],
-        if (title != null)
+        if (title != null || subtitle != null)
           Expanded(
-            child: Text(
-              title!,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.left,
-              style: titleStyle,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (title != null)
+                  Text(
+                    title!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.left,
+                    style: titleStyle,
+                  ),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.left,
+                    style: AppTypography.label,
+                  ),
+              ],
             ),
           )
         else
@@ -337,7 +356,8 @@ class _FigmaHeaderControls extends StatelessWidget {
         else if (actions.isEmpty)
           const SizedBox.shrink()
         else ...[
-          if (title != null) const SizedBox(width: AppSpacing.sm),
+          if (title != null || subtitle != null)
+            const SizedBox(width: AppSpacing.sm),
           ...actions,
         ],
       ],
