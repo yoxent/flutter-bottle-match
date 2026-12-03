@@ -111,6 +111,14 @@ String championHeaderSubtitle(MatchSnapshot snapshot) {
   return '${roundWinnerGoalLine(snapshot)} · $rounds $unit played';
 }
 
+/// Header subtitle on the session recap screen.
+String recapHeaderSubtitle(MatchSnapshot snapshot) {
+  return switch (snapshot.settings.winRule) {
+    WinRule.firstToTarget => 'Match goal completed',
+    WinRule.selectedPlayerReachesTarget => 'Selected-player goal completed',
+  };
+}
+
 /// "$name wins the match!" under Champion!
 String championWinsLine(MatchSnapshot snapshot) {
   final name = visibleName(snapshot.roster, championPlayerId(snapshot));

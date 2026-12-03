@@ -158,6 +158,9 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
       opening: opening,
       digitalPlay: digitalPlay,
       passStage: passStage,
+      figmaRoundWin: figmaRoundWin,
+      figmaChampion: figmaChampion,
+      showRecap: _showRecap,
       theme: theme,
       onOpenSettings: () => unawaited(_openSettings()),
       onDigitalPlayPause: () => unawaited(_pauseFromDigitalPlay()),
@@ -167,6 +170,7 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
           return null;
         }),
       ),
+      onCloseRecap: () => setState(() => _showRecap = false),
     );
     return PopScope(
       canPop: _allowPop,
@@ -217,7 +221,6 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
                   onOpenSettings: () => unawaited(_openSettings()),
                   showRecap: _showRecap,
                   onOpenRecap: () => setState(() => _showRecap = true),
-                  onCloseRecap: () => setState(() => _showRecap = false),
                   guessFeedback: _guessFeedback,
                   solvedReveal: _solvedReveal,
                   onCheck: _checkArrangement,
@@ -428,7 +431,6 @@ class _SessionBody extends ConsumerWidget {
     required this.onOpenSettings,
     required this.showRecap,
     required this.onOpenRecap,
-    required this.onCloseRecap,
     required this.guessFeedback,
     required this.solvedReveal,
     required this.onCheck,
@@ -445,7 +447,6 @@ class _SessionBody extends ConsumerWidget {
   final VoidCallback onOpenSettings;
   final bool showRecap;
   final VoidCallback onOpenRecap;
-  final VoidCallback onCloseRecap;
   final bool guessFeedback;
   final bool solvedReveal;
   final VoidCallback onCheck;
@@ -520,7 +521,6 @@ class _SessionBody extends ConsumerWidget {
         onEndUnfinished: goal.status == GoalStatus.ambiguous
             ? () => onRun(notifier.endEarly)
             : null,
-        onSettings: onOpenSettings,
       );
     }
     if (showsFigmaChampion(snapshot, theme)) {
@@ -528,7 +528,6 @@ class _SessionBody extends ConsumerWidget {
         return FigmaRecapView(
           snapshot: snapshot,
           error: error,
-          onClose: onCloseRecap,
           onPlayAgain: () => onRun(notifier.playAgain),
           onChangeSettings: onChangeSettings,
           onMainMenu: onHome,
@@ -538,7 +537,6 @@ class _SessionBody extends ConsumerWidget {
         snapshot: snapshot,
         reducedMotion: reducedMotion,
         error: error,
-        onSettings: onOpenSettings,
         onPlayAgain: () => onRun(notifier.playAgain),
         onChangeSettings: onChangeSettings,
         onViewRecap: onOpenRecap,
@@ -1232,18 +1230,66 @@ class _SessionHeaderChrome {
   final String subtitle;
   final List<Widget> actions;
 
+  static const _recapCloseAsset = 'assets/images/figma/icon-close-lilac.png';
+
   static _SessionHeaderChrome? forStage({
     required MatchSnapshot? snapshot,
     required bool opening,
     required bool digitalPlay,
     required bool passStage,
+    required bool figmaRoundWin,
+    required bool figmaChampion,
+    required bool showRecap,
     required BackgroundTheme theme,
     required VoidCallback onOpenSettings,
     required VoidCallback onDigitalPlayPause,
     required VoidCallback onStagePause,
+    required VoidCallback onCloseRecap,
   }) {
     if (snapshot == null) {
       return null;
+    }
+    if (showRecap && figmaChampion) {
+      return _SessionHeaderChrome(
+        title: 'What a match!',
+        subtitle: recapHeaderSubtitle(snapshot),
+        actions: [
+          CircleIconButton(
+            key: const Key('recap-close'),
+            tooltip: 'Close',
+            iconAsset: _recapCloseAsset,
+            onPressed: onCloseRecap,
+          ),
+        ],
+      );
+    }
+    if (figmaRoundWin) {
+      return _SessionHeaderChrome(
+        title: 'ROUND COMPLETE',
+        subtitle: roundWinnerGoalLine(snapshot),
+        actions: [
+          CircleIconButton(
+            key: const Key('round-win-settings'),
+            tooltip: 'Settings',
+            iconAsset: CircleIconButton.settingsAsset,
+            onPressed: onOpenSettings,
+          ),
+        ],
+      );
+    }
+    if (figmaChampion) {
+      return _SessionHeaderChrome(
+        title: 'MATCH COMPLETE',
+        subtitle: championHeaderSubtitle(snapshot),
+        actions: [
+          CircleIconButton(
+            key: const Key('champion-settings'),
+            tooltip: 'Settings',
+            iconAsset: CircleIconButton.settingsAsset,
+            onPressed: onOpenSettings,
+          ),
+        ],
+      );
     }
     if (!opening && !digitalPlay && !passStage) {
       return null;

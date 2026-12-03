@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../design_system/components/buttons/circle_icon_button.dart';
 import '../../../design_system/components/buttons/primary_button.dart';
 import '../../../design_system/components/game_page.dart';
 import '../../../design_system/components/panel_small.dart';
@@ -30,7 +29,6 @@ class FigmaRoundWinView extends StatefulWidget {
   const FigmaRoundWinView({
     required this.snapshot,
     required this.reducedMotion,
-    required this.onSettings,
     this.error,
     this.note,
     this.onNextRound,
@@ -44,7 +42,6 @@ class FigmaRoundWinView extends StatefulWidget {
   final String? note;
   final VoidCallback? onNextRound;
   final VoidCallback? onEndUnfinished;
-  final VoidCallback onSettings;
 
   @override
   State<FigmaRoundWinView> createState() => _FigmaRoundWinViewState();
@@ -109,11 +106,6 @@ class _FigmaRoundWinViewState extends State<FigmaRoundWinView>
             constraints: const BoxConstraints(maxWidth: PrimaryButton.width),
             child: Column(
               children: [
-                _Header(
-                  title: 'ROUND COMPLETE',
-                  subtitle: roundWinnerGoalLine(snapshot),
-                  onSettings: widget.onSettings,
-                ),
                 const Spacer(flex: 1),
                 Expanded(
                   flex: 8,
@@ -185,55 +177,6 @@ class _FigmaRoundWinViewState extends State<FigmaRoundWinView>
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.title,
-    required this.subtitle,
-    required this.onSettings,
-  });
-
-  final String title;
-  final String subtitle;
-  final VoidCallback onSettings;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: CircleIconButton.chromeSize,
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _FigmaRoundWinText.headerTitle,
-                ),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _FigmaRoundWinText.headerSubtitle,
-                ),
-              ],
-            ),
-          ),
-          CircleIconButton(
-            key: const Key('round-win-settings'),
-            tooltip: 'Settings',
-            iconAsset: CircleIconButton.settingsAsset,
-            onPressed: onSettings,
-          ),
-        ],
       ),
     );
   }
@@ -541,22 +484,6 @@ abstract final class _FigmaRoundWinText {
     shadows: [
       Shadow(color: Color(0xCC14052E), offset: Offset(0, 3), blurRadius: 0),
     ],
-  );
-
-  static const headerTitle = TextStyle(
-    fontFamily: AppFontFamily.display,
-    fontSize: 22,
-    height: 28 / 22,
-    fontWeight: FontWeight.w800,
-    color: Colors.white,
-  );
-
-  static const headerSubtitle = TextStyle(
-    fontFamily: AppFontFamily.display,
-    fontSize: 13,
-    height: 20 / 13,
-    fontWeight: FontWeight.w600,
-    color: AppColors.figmaCaption,
   );
 
   static const perfect = TextStyle(

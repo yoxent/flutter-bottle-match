@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../design_system/components/buttons/circle_icon_button.dart';
 import '../../../design_system/components/buttons/primary_button.dart';
 import '../../../design_system/components/game_page.dart';
 import '../../../design_system/tokens/colors.dart';
 import '../../../design_system/tokens/spacing.dart';
 import '../../../design_system/tokens/typography.dart';
-import '../../../domain/models/configuration.dart';
 import '../../../domain/models/match_snapshot.dart';
 import '../../../domain/models/round_win.dart';
 import 'match_copy.dart';
@@ -16,7 +14,6 @@ import 'player_faces.dart';
 class FigmaRecapView extends StatelessWidget {
   const FigmaRecapView({
     required this.snapshot,
-    required this.onClose,
     required this.onPlayAgain,
     required this.onChangeSettings,
     required this.onMainMenu,
@@ -25,7 +22,6 @@ class FigmaRecapView extends StatelessWidget {
   });
 
   final MatchSnapshot snapshot;
-  final VoidCallback onClose;
   final VoidCallback onPlayAgain;
   final VoidCallback onChangeSettings;
   final VoidCallback onMainMenu;
@@ -55,11 +51,6 @@ class FigmaRecapView extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: PrimaryButton.width),
             child: Column(
               children: [
-                _Header(
-                  title: 'What a match!',
-                  subtitle: _headerSubtitle(snapshot),
-                  onClose: onClose,
-                ),
                 Expanded(
                   child: SingleChildScrollView(
                     physics: const ClampingScrollPhysics(),
@@ -100,57 +91,6 @@ class FigmaRecapView extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.title,
-    required this.subtitle,
-    required this.onClose,
-  });
-
-  final String title;
-  final String subtitle;
-  final VoidCallback onClose;
-
-  static const _closeAsset = 'assets/images/figma/icon-close-lilac.png';
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: CircleIconButton.chromeSize,
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _RecapText.headerTitle,
-                ),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _RecapText.headerSubtitle,
-                ),
-              ],
-            ),
-          ),
-          CircleIconButton(
-            key: const Key('recap-close'),
-            tooltip: 'Close',
-            iconAsset: _closeAsset,
-            onPressed: onClose,
-          ),
-        ],
       ),
     );
   }
@@ -612,22 +552,6 @@ class _ResultLinks extends StatelessWidget {
 }
 
 abstract final class _RecapText {
-  static const headerTitle = TextStyle(
-    fontFamily: AppFontFamily.display,
-    fontSize: 22,
-    height: 28 / 22,
-    fontWeight: FontWeight.w800,
-    color: Colors.white,
-  );
-
-  static const headerSubtitle = TextStyle(
-    fontFamily: AppFontFamily.display,
-    fontSize: 13,
-    height: 20 / 13,
-    fontWeight: FontWeight.w600,
-    color: AppColors.figmaCaption,
-  );
-
   static const winnerTitle = TextStyle(
     fontFamily: AppFontFamily.display,
     fontSize: 18,
@@ -706,13 +630,6 @@ abstract final class _RecapText {
     fontWeight: FontWeight.w600,
     color: AppColors.figmaCaption,
   );
-}
-
-String _headerSubtitle(MatchSnapshot snapshot) {
-  return switch (snapshot.settings.winRule) {
-    WinRule.firstToTarget => 'Match goal completed',
-    WinRule.selectedPlayerReachesTarget => 'Selected-player goal completed',
-  };
 }
 
 List<String> _standingIds(MatchSnapshot snapshot) {

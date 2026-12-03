@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../design_system/components/buttons/circle_icon_button.dart';
 import '../../../design_system/components/buttons/primary_button.dart';
 import '../../../design_system/components/game_page.dart';
 import '../../../design_system/tokens/colors.dart';
@@ -24,7 +23,6 @@ class FigmaChampionView extends StatefulWidget {
   const FigmaChampionView({
     required this.snapshot,
     required this.reducedMotion,
-    required this.onSettings,
     required this.onPlayAgain,
     required this.onChangeSettings,
     required this.onViewRecap,
@@ -35,7 +33,6 @@ class FigmaChampionView extends StatefulWidget {
   final MatchSnapshot snapshot;
   final bool reducedMotion;
   final String? error;
-  final VoidCallback onSettings;
   final VoidCallback onPlayAgain;
   final VoidCallback onChangeSettings;
   final VoidCallback onViewRecap;
@@ -112,11 +109,6 @@ class _FigmaChampionViewState extends State<FigmaChampionView>
                 ),
                 child: Column(
                   children: [
-                    _Header(
-                      title: 'MATCH COMPLETE',
-                      subtitle: championHeaderSubtitle(snapshot),
-                      onSettings: widget.onSettings,
-                    ),
                     Expanded(
                       child: LayoutBuilder(
                         builder: (context, constraints) {
@@ -174,55 +166,6 @@ class _FigmaChampionViewState extends State<FigmaChampionView>
           ),
         ),
       ],
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.title,
-    required this.subtitle,
-    required this.onSettings,
-  });
-
-  final String title;
-  final String subtitle;
-  final VoidCallback onSettings;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: CircleIconButton.chromeSize,
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _ChampionText.headerTitle,
-                ),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _ChampionText.headerSubtitle,
-                ),
-              ],
-            ),
-          ),
-          CircleIconButton(
-            key: const Key('champion-settings'),
-            tooltip: 'Settings',
-            iconAsset: CircleIconButton.settingsAsset,
-            onPressed: onSettings,
-          ),
-        ],
-      ),
     );
   }
 }
@@ -684,22 +627,6 @@ abstract final class _ChampionText {
     height: 22 / 16,
     fontWeight: FontWeight.w600,
     color: Colors.white,
-  );
-
-  static const headerTitle = TextStyle(
-    fontFamily: AppFontFamily.display,
-    fontSize: 22,
-    height: 28 / 22,
-    fontWeight: FontWeight.w800,
-    color: Colors.white,
-  );
-
-  static const headerSubtitle = TextStyle(
-    fontFamily: AppFontFamily.display,
-    fontSize: 13,
-    height: 20 / 13,
-    fontWeight: FontWeight.w600,
-    color: AppColors.figmaCaption,
   );
 
   static const winnerName = TextStyle(
