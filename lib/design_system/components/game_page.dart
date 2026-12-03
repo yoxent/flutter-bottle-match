@@ -333,7 +333,7 @@ class _GamePageDefaultHeaderControls extends StatelessWidget {
                 if (title != null)
                   Text(
                     title!,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.left,
                     style: titleStyle,

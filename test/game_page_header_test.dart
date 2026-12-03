@@ -52,6 +52,24 @@ void main() {
     expect(find.text('Custom header'), findsOneWidget);
   });
 
+  testWidgets('header override hides default back and title when showBack is true',
+      (tester) async {
+    await _pumpGamePage(
+      tester,
+      showBack: true,
+      title: 'Ignored title',
+      header: const KeyedSubtree(
+        key: Key('custom-header'),
+        child: Text('Custom header'),
+      ),
+    );
+
+    expect(find.byTooltip('Back'), findsNothing);
+    expect(find.text('Ignored title'), findsNothing);
+    expect(find.byKey(const Key('custom-header')), findsOneWidget);
+    expect(find.text('Custom header'), findsOneWidget);
+  });
+
   testWidgets('bleed paints header art and controls', (tester) async {
     await _pumpGamePage(
       tester,
