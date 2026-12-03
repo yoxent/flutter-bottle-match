@@ -12,11 +12,7 @@ void main() {
   });
 
   testWidgets('default row shows back and left-aligned title', (tester) async {
-    await _pumpGamePage(
-      tester,
-      showBack: true,
-      title: 'Gather your crew',
-    );
+    await _pumpGamePage(tester, showBack: true, title: 'Gather your crew');
 
     expect(find.byTooltip('Back'), findsOneWidget);
     expect(find.text('Gather your crew'), findsOneWidget);
@@ -27,11 +23,7 @@ void main() {
   });
 
   testWidgets('title and subtitle both visible', (tester) async {
-    await _pumpGamePage(
-      tester,
-      title: 'Match Setup',
-      subtitle: 'Round 2 of 5',
-    );
+    await _pumpGamePage(tester, title: 'Match Setup', subtitle: 'Round 2 of 5');
 
     expect(find.text('Match Setup'), findsOneWidget);
     expect(find.text('Round 2 of 5'), findsOneWidget);
@@ -52,23 +44,25 @@ void main() {
     expect(find.text('Custom header'), findsOneWidget);
   });
 
-  testWidgets('header override hides default back and title when showBack is true',
-      (tester) async {
-    await _pumpGamePage(
-      tester,
-      showBack: true,
-      title: 'Ignored title',
-      header: const KeyedSubtree(
-        key: Key('custom-header'),
-        child: Text('Custom header'),
-      ),
-    );
+  testWidgets(
+    'header override hides default back and title when showBack is true',
+    (tester) async {
+      await _pumpGamePage(
+        tester,
+        showBack: true,
+        title: 'Ignored title',
+        header: const KeyedSubtree(
+          key: Key('custom-header'),
+          child: Text('Custom header'),
+        ),
+      );
 
-    expect(find.byTooltip('Back'), findsNothing);
-    expect(find.text('Ignored title'), findsNothing);
-    expect(find.byKey(const Key('custom-header')), findsOneWidget);
-    expect(find.text('Custom header'), findsOneWidget);
-  });
+      expect(find.byTooltip('Back'), findsNothing);
+      expect(find.text('Ignored title'), findsNothing);
+      expect(find.byKey(const Key('custom-header')), findsOneWidget);
+      expect(find.text('Custom header'), findsOneWidget);
+    },
+  );
 
   testWidgets('bleed paints header art and controls', (tester) async {
     await _pumpGamePage(
@@ -100,7 +94,9 @@ Future<void> _pumpGamePage(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        settingsRepositoryProvider.overrideWithValue(MemorySettingsRepository()),
+        settingsRepositoryProvider.overrideWithValue(
+          MemorySettingsRepository(),
+        ),
       ],
       child: MaterialApp(
         home: GamePage(

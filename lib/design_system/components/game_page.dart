@@ -276,7 +276,8 @@ class _GamePageHeaderOverlay extends StatelessWidget {
       height: CircleIconButton.chromeSize,
       child: _ViewportColumn(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-        child: header ??
+        child:
+            header ??
             _GamePageDefaultHeaderControls(
               title: title,
               subtitle: subtitle,

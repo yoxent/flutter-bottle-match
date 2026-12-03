@@ -279,10 +279,7 @@ class _DigitalPlayLayoutState extends State<_DigitalPlayLayout> {
 }
 
 class _DigitalBodyTopChrome extends StatelessWidget {
-  const _DigitalBodyTopChrome({
-    required this.timerStyle,
-    this.timerLine,
-  });
+  const _DigitalBodyTopChrome({required this.timerStyle, this.timerLine});
 
   final String? timerLine;
   final TextStyle timerStyle;

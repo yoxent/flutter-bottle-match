@@ -45,11 +45,7 @@ class PassPhoneView extends ConsumerWidget {
         onReady: onReady,
       );
     }
-    return _BubblePassPhone(
-      snapshot: snapshot,
-      error: error,
-      onReady: onReady,
-    );
+    return _BubblePassPhone(snapshot: snapshot, error: error, onReady: onReady);
   }
 }
 
