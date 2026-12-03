@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bottle_match/application/providers.dart';
 import 'package:flutter_bottle_match/design_system/components/game_page.dart';
+import 'package:flutter_bottle_match/design_system/tokens/colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,6 +28,18 @@ void main() {
 
     expect(find.text('Match Setup'), findsOneWidget);
     expect(find.text('Round 2 of 5'), findsOneWidget);
+  });
+
+  testWidgets('subtitle uses Christmas header caption typography', (
+    tester,
+  ) async {
+    await _pumpGamePage(tester, title: 'ROUND 01', subtitle: '5 bottles');
+
+    final subtitle = tester.widget<Text>(find.text('5 bottles'));
+    expect(subtitle.style?.fontSize, 13);
+    expect(subtitle.style?.height, closeTo(20 / 13, 0.001));
+    expect(subtitle.style?.fontWeight, FontWeight.w600);
+    expect(subtitle.style?.color, AppColors.figmaCaption);
   });
 
   testWidgets('header override replaces default title row', (tester) async {

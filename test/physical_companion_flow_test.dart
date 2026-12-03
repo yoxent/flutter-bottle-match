@@ -127,6 +127,7 @@ void main() {
     expect(find.text('Player 1'), findsWidgets);
     expect(find.text('Player 2'), findsWidgets);
     expect(find.byTooltip('Settings'), findsOneWidget);
+    expect(find.byKey(const Key('round-opening-settings')), findsOneWidget);
     expect(find.byTooltip('Pause'), findsNothing);
     final stage = tester.getRect(find.byKey(const Key('turn-order-preview')));
     final begin = tester.getCenter(find.byKey(const Key('begin-round')));
@@ -148,6 +149,7 @@ void main() {
 
     expect(find.text('Round winner!'), findsOneWidget);
     expect(find.text('ROUND COMPLETE'), findsOneWidget);
+    expect(find.byKey(const Key('round-win-settings')), findsOneWidget);
     expect(find.text('Perfect match!  +1 round win'), findsOneWidget);
     expect(find.text('First to 3 round wins'), findsOneWidget);
     expect(find.byKey(const Key('round-win-standings')), findsOneWidget);

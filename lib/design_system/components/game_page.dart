@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../application/controllers/settings_controller.dart';
 import '../../domain/models/background_theme.dart';
+import '../tokens/colors.dart';
 import '../tokens/spacing.dart';
 import '../tokens/typography.dart';
 import '../layout/game_viewport.dart';
@@ -300,6 +301,15 @@ class _GamePageDefaultHeaderControls extends StatelessWidget {
     required this.actions,
   });
 
+  static const _subtitleStyle = TextStyle(
+    fontFamily: AppFontFamily.display,
+    fontSize: 13,
+    height: 20 / 13,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    color: AppColors.figmaCaption,
+  );
+
   final String? title;
   final String? subtitle;
   final bool showBack;
@@ -345,7 +355,7 @@ class _GamePageDefaultHeaderControls extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.left,
-                    style: AppTypography.label,
+                    style: _subtitleStyle,
                   ),
               ],
             ),
