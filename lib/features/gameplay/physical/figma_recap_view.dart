@@ -2,15 +2,25 @@ import 'package:flutter/material.dart';
 
 import '../../../design_system/components/buttons/primary_button.dart';
 import '../../../design_system/components/game_page.dart';
+import '../../../design_system/components/panel_small.dart';
 import '../../../design_system/tokens/colors.dart';
 import '../../../design_system/tokens/spacing.dart';
 import '../../../design_system/tokens/typography.dart';
+import '../../../domain/models/background_theme.dart';
+import '../../../domain/models/match_phase.dart';
 import '../../../domain/models/match_snapshot.dart';
 import '../../../domain/models/round_win.dart';
 import 'match_copy.dart';
 import 'player_faces.dart';
 
-/// Christmas session recap (Figma `592:18401`), opened from champion View recap.
+/// Christmas session recap after End match (early unfinished).
+bool showsFigmaEarlyRecap(MatchSnapshot? snapshot, BackgroundTheme theme) {
+  return theme == BackgroundTheme.christmas &&
+      snapshot != null &&
+      snapshot.phase == MatchPhase.unfinishedMatch;
+}
+
+/// Christmas session recap (Figma `592:18401`): champion View recap or early end.
 class FigmaRecapView extends StatelessWidget {
   const FigmaRecapView({
     required this.snapshot,
@@ -48,7 +58,8 @@ class FigmaRecapView extends StatelessWidget {
             AppSpacing.lg,
           ),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: PrimaryButton.width),
+            // panel-confirm Round winners face is 350; Play again stays 342.
+            constraints: const BoxConstraints(maxWidth: 350),
             child: Column(
               children: [
                 Expanded(
@@ -102,11 +113,12 @@ class _MatchWinnerCard extends StatelessWidget {
   final MatchSnapshot snapshot;
   final String? championId;
 
-  static const _asset = 'assets/images/figma/panel-timer.png';
+  /// `name-field.png` is 378×135 with blur bleed around a 342×104 face.
+  static const _asset = 'assets/images/figma/name-field.png';
   static const _faceWidth = 342.0;
-  static const _faceHeight = 102.0;
+  static const _faceHeight = 104.0;
   static const _imageWidth = 378.0;
-  static const _imageHeight = 147.0;
+  static const _imageHeight = 135.0;
   static const _bleedX = (_imageWidth - _faceWidth) / 2;
   static const _bleedTop = 4.0;
 
@@ -154,6 +166,7 @@ class _MatchWinnerCard extends StatelessWidget {
                 width: _faceWidth,
                 height: _faceHeight,
                 child: Padding(
+                  // Figma Match winner cartridge content: 14 / 24 / 19 / 24, gap 12.
                   padding: const EdgeInsets.fromLTRB(24, 14, 24, 19),
                   child: Row(
                     children: [
@@ -178,7 +191,7 @@ class _MatchWinnerCard extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '$rounds $roundUnit · $bottles $bottleUnit · No hints',
+                              '$rounds $roundUnit · $bottles $bottleUnit',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: _RecapText.winnerMeta,
@@ -244,14 +257,6 @@ class _StandingRow extends StatelessWidget {
   final Color nameColor;
   final String caption;
 
-  static const _asset = 'assets/images/UI/screen/panels/panel-players-turn.png';
-  static const _faceWidth = 342.0;
-  static const _faceHeight = 68.0;
-  static const _imageWidth = 346.0;
-  static const _imageHeight = 89.0;
-  static const _bleedX = (_imageWidth - _faceWidth) / 2;
-  static const _bleedTop = 4.0;
-
   @override
   Widget build(BuildContext context) {
     final index = snapshot.roster.indexWhere((p) => p.id == playerId);
@@ -261,76 +266,36 @@ class _StandingRow extends StatelessWidget {
     final name = visibleName(snapshot.roster, playerId);
     final score = snapshot.scores[playerId] ?? 0;
 
-    return SizedBox(
-      width: _faceWidth,
-      height: _faceHeight,
-      child: OverflowBox(
-        alignment: Alignment.topCenter,
-        minWidth: _imageWidth,
-        maxWidth: _imageWidth,
-        minHeight: _imageHeight,
-        maxHeight: _imageHeight,
-        child: SizedBox(
-          width: _imageWidth,
-          height: _imageHeight,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              const Positioned(
-                top: 0,
-                left: 0,
-                child: IgnorePointer(
-                  child: Image(
-                    image: AssetImage(_asset),
-                    width: _imageWidth,
-                    height: _imageHeight,
-                    filterQuality: FilterQuality.high,
-                    excludeFromSemantics: true,
-                  ),
-                ),
-              ),
-              Positioned(
-                left: _bleedX,
-                top: _bleedTop,
-                width: _faceWidth,
-                height: _faceHeight,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 10, 24, 15),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 40,
-                        height: 40,
-                        child: ClipOval(
-                          child: PlayerFaceImage(face: face, size: 40),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: _RecapText.standingName.copyWith(
-                                color: nameColor,
-                              ),
-                            ),
-                            Text(caption, style: _RecapText.standingCaption),
-                          ],
-                        ),
-                      ),
-                      Text('$score', style: _RecapText.standingScore),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+    // panel-small face 342×84 (taller than Figma 342×68.524 cartridge).
+    return PanelSmallShell(
+      contentPadding: const EdgeInsets.fromLTRB(24, 10, 24, 15),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 40,
+            height: 40,
+            child: ClipOval(
+              child: PlayerFaceImage(face: face, size: 40),
+            ),
           ),
-        ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _RecapText.standingName.copyWith(color: nameColor),
+                ),
+                Text(caption, style: _RecapText.standingCaption),
+              ],
+            ),
+          ),
+          Text('$score', style: _RecapText.standingScore),
+        ],
       ),
     );
   }
@@ -342,11 +307,12 @@ class _RoundWinners extends StatelessWidget {
   final MatchSnapshot snapshot;
   final List<RoundWin> wins;
 
-  static const _asset = 'assets/images/UI/screen/panels/panel-recap.png';
-  static const _faceWidth = 342.0;
-  static const _faceHeight = 190.0;
-  static const _imageWidth = 378.0;
-  static const _imageHeight = 221.0;
+  /// Same plate as End match confirm (`panel-confirm.png` 386×226 → face 350×195).
+  static const _asset = 'assets/images/UI/screen/panels/panel-confirm.png';
+  static const _faceWidth = 350.0;
+  static const _faceHeight = 195.0;
+  static const _imageWidth = 386.0;
+  static const _imageHeight = 226.0;
   static const _bleedX = (_imageWidth - _faceWidth) / 2;
   static const _bleedTop = 4.0;
 
@@ -395,7 +361,8 @@ class _RoundWinners extends StatelessWidget {
                 width: _faceWidth,
                 height: _faceHeight,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(28, 18.5, 28, 18.5),
+                  // Figma Round winners: 18 / 28 / 23 / 28, gap 10.
+                  padding: const EdgeInsets.fromLTRB(28, 18, 28, 23),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

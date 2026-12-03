@@ -1,4 +1,5 @@
 import '../../../domain/models/configuration.dart';
+import '../../../domain/models/match_phase.dart';
 import '../../../domain/models/match_snapshot.dart';
 import '../../../domain/models/player.dart';
 import '../../../domain/rules/goal_evaluation.dart';
@@ -114,6 +115,9 @@ String championHeaderSubtitle(MatchSnapshot snapshot) {
 
 /// Header subtitle on the session recap screen.
 String recapHeaderSubtitle(MatchSnapshot snapshot) {
+  if (snapshot.phase == MatchPhase.unfinishedMatch) {
+    return 'Match ended early';
+  }
   return switch (snapshot.settings.winRule) {
     WinRule.firstToTarget => 'Match goal completed',
     WinRule.selectedPlayerReachesTarget => 'Selected-player goal completed',

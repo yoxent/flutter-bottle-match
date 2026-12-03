@@ -415,8 +415,11 @@ SessionResult playAgain(
   required Random random,
   required DateTime at,
 }) {
-  if (snapshot.phase != MatchPhase.championship) {
-    return const SessionRejected('Play again from the championship.');
+  if (snapshot.phase != MatchPhase.championship &&
+      snapshot.phase != MatchPhase.unfinishedMatch) {
+    return const SessionRejected(
+      'Play again from the championship or session recap.',
+    );
   }
   return openFirstRound(
     MatchSnapshot(

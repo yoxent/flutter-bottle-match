@@ -231,7 +231,7 @@ void main() {
   });
 
   test(
-    'ending early is unfinished and play again only follows a championship',
+    'ending early is unfinished and play again works from championship or recap',
     () {
       final at = sampleUpdatedAt;
       final opened = _accept(
@@ -239,10 +239,13 @@ void main() {
       );
       final ended = _accept(endEarly(opened, at: at));
       expect(ended.phase, MatchPhase.unfinishedMatch);
-      expect(
-        playAgain(ended, matchId: 'next', random: Random(1), at: at),
-        isA<SessionRejected>(),
+      final againEarly = _accept(
+        playAgain(ended, matchId: 'early-next', random: Random(1), at: at),
       );
+      expect(againEarly.matchId, 'early-next');
+      expect(againEarly.phase, MatchPhase.roundIntroduction);
+      expect(againEarly.wins, isEmpty);
+      expect(againEarly.roster.map((player) => player.id), ['maya', 'leo']);
 
       final won = _solveAs(opened, opened.roundOrder.first, at);
       final again = _accept(

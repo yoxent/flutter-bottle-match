@@ -62,7 +62,8 @@ class MatchSnapshot {
   Map<String, int> get scores =>
       scorebook.scoresFor(roster.map((player) => player.id));
 
-  bool get replacesWithoutConfirmation => phase == MatchPhase.championship;
+  bool get replacesWithoutConfirmation =>
+      phase == MatchPhase.championship || phase == MatchPhase.unfinishedMatch;
 
   MatchSnapshot copyWith({
     GameMode? mode,

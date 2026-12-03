@@ -13,7 +13,6 @@ import '../../design_system/components/panel_small.dart';
 import '../../design_system/components/section_card.dart';
 import '../../design_system/components/volume_slider.dart';
 import '../../design_system/layout/game_viewport.dart';
-import '../../design_system/tokens/colors.dart';
 import '../../design_system/tokens/spacing.dart';
 import '../../design_system/tokens/typography.dart';
 import '../../domain/models/background_theme.dart';
@@ -206,15 +205,6 @@ class _SettingsPanelState extends ConsumerState<SettingsPanel> {
                                         ),
                                       ),
                                     ],
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Group hint unlocks after 3 complete turn cycles.',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.crewPlayerSeat.copyWith(
-                                    color: AppColors.figmaCaption,
                                   ),
                                 ),
                               ],

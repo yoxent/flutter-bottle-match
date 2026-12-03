@@ -57,7 +57,7 @@ class _BottleRackState extends ConsumerState<BottleRack> {
 
   @override
   Widget build(BuildContext context) {
-    final hint = widget.hint;
+    final hint = kEnableHints ? widget.hint : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

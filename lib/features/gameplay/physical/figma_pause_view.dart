@@ -278,16 +278,6 @@ class _FigmaPauseViewState extends ConsumerState<FigmaPauseView> {
                                         ],
                                       ),
                                     ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      'Group hint unlocks after 3 complete turn cycles.',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppTypography.crewPlayerSeat
-                                          .copyWith(
-                                            color: AppColors.figmaCaption,
-                                          ),
-                                    ),
                                   ],
                                 ),
                               ),

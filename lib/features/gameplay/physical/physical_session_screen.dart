@@ -162,13 +162,15 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
     final figmaRoundWin = showsFigmaRoundWin(snapshot, theme);
     final figmaChampion = showsFigmaChampion(snapshot, theme);
     final figmaPause = showsFigmaPause(snapshot, theme);
+    final figmaEarlyRecap = showsFigmaEarlyRecap(snapshot, theme);
     final stage =
         opening ||
         digitalPlay ||
         passStage ||
         figmaRoundWin ||
         figmaChampion ||
-        figmaPause;
+        figmaPause ||
+        figmaEarlyRecap;
     final locked = _playLocked(snapshot);
     final headerChrome = _SessionHeaderChrome.forStage(
       snapshot: snapshot,
@@ -178,6 +180,7 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
       figmaRoundWin: figmaRoundWin,
       figmaChampion: figmaChampion,
       figmaPause: figmaPause,
+      figmaEarlyRecap: figmaEarlyRecap,
       showRecap: _showRecap,
       showCelebrationCard: _showCelebrationCard,
       theme: theme,
@@ -190,6 +193,10 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
         }),
       ),
       onCloseRecap: () => setState(() => _showRecap = false),
+      onCloseEarlyRecap: () {
+        ref.invalidate(savedMatchProvider);
+        context.go('/');
+      },
       onCloseCelebrationCard: () =>
           setState(() => _showCelebrationCard = false),
       onResumePause: () => unawaited(
@@ -562,6 +569,15 @@ class _SessionBody extends ConsumerWidget {
             : null,
       );
     }
+    if (showsFigmaEarlyRecap(snapshot, theme)) {
+      return FigmaRecapView(
+        snapshot: snapshot,
+        error: error,
+        onPlayAgain: () => onRun(notifier.playAgain),
+        onChangeSettings: onChangeSettings,
+        onMainMenu: onHome,
+      );
+    }
     if (showsFigmaChampion(snapshot, theme)) {
       if (showRecap) {
         return FigmaRecapView(
@@ -789,7 +805,7 @@ class _SessionBody extends ConsumerWidget {
               style: text.bodyLarge,
             ),
           ],
-          if (snapshot.board?.hint != null) ...[
+          if (kEnableHints && snapshot.board?.hint != null) ...[
             const SizedBox(height: AppSpacing.md),
             Text(
               'Position ${snapshot.board!.hint!.position + 1} is '
@@ -958,6 +974,9 @@ class _SessionBody extends ConsumerWidget {
   }
 
   bool get _canHint {
+    if (!kEnableHints) {
+      return false;
+    }
     final board = snapshot.board;
     return board != null &&
         board.hint == null &&
@@ -1298,6 +1317,7 @@ class _SessionHeaderChrome {
     required bool figmaRoundWin,
     required bool figmaChampion,
     required bool figmaPause,
+    required bool figmaEarlyRecap,
     required bool showRecap,
     required bool showCelebrationCard,
     required BackgroundTheme theme,
@@ -1305,6 +1325,7 @@ class _SessionHeaderChrome {
     required VoidCallback onDigitalPlayPause,
     required VoidCallback onStagePause,
     required VoidCallback onCloseRecap,
+    required VoidCallback onCloseEarlyRecap,
     required VoidCallback onCloseCelebrationCard,
     required VoidCallback onResumePause,
   }) {
@@ -1340,7 +1361,7 @@ class _SessionHeaderChrome {
         ],
       );
     }
-    if (showRecap && figmaChampion) {
+    if (figmaEarlyRecap || (showRecap && figmaChampion)) {
       return _SessionHeaderChrome(
         title: 'What a match!',
         subtitle: recapHeaderSubtitle(snapshot),
@@ -1349,7 +1370,7 @@ class _SessionHeaderChrome {
             key: const Key('recap-close'),
             tooltip: 'Close',
             iconAsset: _recapCloseAsset,
-            onPressed: onCloseRecap,
+            onPressed: figmaEarlyRecap ? onCloseEarlyRecap : onCloseRecap,
           ),
         ],
       );
