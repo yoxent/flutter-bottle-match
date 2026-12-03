@@ -201,7 +201,7 @@ void main() {
     await tester.tap(find.byKey(const Key('digital-play-pause')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Paused'), findsOneWidget);
+    expect(find.text('PAUSED'), findsOneWidget);
     expect(find.byKey(const Key('next-player-feedback')), findsNothing);
     expect(matches.active!.phase, MatchPhase.paused);
   });

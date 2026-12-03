@@ -28,6 +28,10 @@ import 'player_faces.dart';
 import 'player_icon_picker.dart';
 import 'setup_draft.dart';
 
+/// Physical companion flow is abandoned. Keep the screen for restore; do not
+/// route here while this is false.
+const kEnablePhysicalCompanion = false;
+
 class PhysicalCompanionScreen extends ConsumerStatefulWidget {
   const PhysicalCompanionScreen({this.initial, this.replaceMatchId, super.key});
 

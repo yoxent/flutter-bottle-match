@@ -3,6 +3,7 @@ import '../../../domain/models/match_snapshot.dart';
 import '../../../domain/models/player.dart';
 import '../../../domain/rules/goal_evaluation.dart';
 import '../../../domain/rules/player_names.dart';
+import 'player_faces.dart';
 
 String visibleName(List<Player> roster, String? id) {
   if (id == null) {
@@ -151,6 +152,33 @@ String championBottlesRoundsLine(MatchSnapshot snapshot) {
   final roundUnit = rounds == 1 ? 'round' : 'rounds';
   return '$bottles $bottleUnit · $rounds $roundUnit played';
 }
+
+/// Full-body Christmas round-winner mascot for champion / celebration card.
+String championMascotAsset(MatchSnapshot snapshot) {
+  final id = championPlayerId(snapshot);
+  final index = snapshot.roster.indexWhere((player) => player.id == id);
+  final avatar = index < 0 ? 0 : snapshot.roster[index].avatarIndex;
+  final file = _championMascotFiles[playerFaceFor(avatar).label] ?? 'paw.png';
+  return 'assets/images/figma/round-winner/$file';
+}
+
+const _championMascotFiles = <String, String>{
+  'Yellow Star': 'star.png',
+  'Pink Heart': 'heart.png',
+  'Blue Planet': 'galaxy.png',
+  'Purple Moon': 'moon.png',
+  'Orange Paw': 'paw.png',
+  'Green Leaf': 'leaf.png',
+  'Playful Cat-Tail': 'cyan-cat.png',
+  'Petal Pop': 'petal-pop.png',
+  'Ribbon Cheer': 'ribbon-cheer.png',
+  'Bubble Pop': 'bubble-pop.png',
+  'Royal Rascal': 'royal-rascal.png',
+  'Prism Spark': 'prism-spark.png',
+  'Neon Bolt': 'neon-bolt.png',
+  'Goggle Racer': 'goggle-racer.png',
+  'Galaxy Scout': 'galaxy-scout.png',
+};
 
 String winConditionSummary(List<Player> roster, MatchSettings settings) {
   final target = settings.targetRoundWins;

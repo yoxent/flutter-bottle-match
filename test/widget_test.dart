@@ -85,19 +85,20 @@ void main() {
     expect(find.byKey(const Key('nav-pearl-sweep')), findsNothing);
   });
 
-  testWidgets('an in-progress match opens as paused recovery', (tester) async {
+  testWidgets('an in-progress match is paused on launch', (tester) async {
     final matches = MemoryMatchRepository()..active = sampleMatch();
     await _pumpApp(tester, matches: matches);
 
     expect(matches.active!.phase.name, 'paused');
     expect(find.text('Create A Match'), findsOneWidget);
 
+    // Recovery screen is flag-off; /recovery redirects home.
     final context = tester.element(find.byKey(const Key('new-game')));
     GoRouter.of(context).go('/recovery');
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('not reshuffled'), findsOneWidget);
-    expect(find.textContaining('Maya, Leo'), findsOneWidget);
+    expect(find.text('Create A Match'), findsOneWidget);
+    expect(find.textContaining('not reshuffled'), findsNothing);
   });
 
   testWidgets('settings hides volume sliders while flag is off', (

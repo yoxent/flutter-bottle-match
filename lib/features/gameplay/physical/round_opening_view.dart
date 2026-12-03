@@ -634,7 +634,12 @@ class _FigmaRoundOpening extends StatelessWidget {
                       context,
                     ).copyWith(scrollbars: false),
                     child: ListView.separated(
-                      padding: EdgeInsets.zero,
+                      // Clear panel-small blur bleed so the first/last row
+                      // is not clipped when the list scrolls.
+                      padding: const EdgeInsets.only(
+                        top: PanelSmall.bleedTop,
+                        bottom: PanelSmall.bleedBottom,
+                      ),
                       physics: const ClampingScrollPhysics(),
                       itemCount: snapshot.roundOrder.length,
                       separatorBuilder: (_, _) =>

@@ -10,7 +10,6 @@ import '../../../domain/models/match_phase.dart';
 import '../../../domain/models/match_snapshot.dart';
 import 'celebration_confetti.dart';
 import 'match_copy.dart';
-import 'player_faces.dart';
 
 /// Christmas champion (Figma `592:16876`).
 bool showsFigmaChampion(MatchSnapshot? snapshot, BackgroundTheme theme) {
@@ -26,6 +25,7 @@ class FigmaChampionView extends StatefulWidget {
     required this.onPlayAgain,
     required this.onChangeSettings,
     required this.onViewRecap,
+    required this.onSaveCelebrationCard,
     this.error,
     super.key,
   });
@@ -36,6 +36,7 @@ class FigmaChampionView extends StatefulWidget {
   final VoidCallback onPlayAgain;
   final VoidCallback onChangeSettings;
   final VoidCallback onViewRecap;
+  final VoidCallback onSaveCelebrationCard;
 
   @override
   State<FigmaChampionView> createState() => _FigmaChampionViewState();
@@ -124,7 +125,7 @@ class _FigmaChampionViewState extends State<FigmaChampionView>
                                   motion: _motion,
                                   winnerName: winnerName,
                                   winsLine: championWinsLine(snapshot),
-                                  mascotAsset: _championMascotAsset(snapshot),
+                                  mascotAsset: championMascotAsset(snapshot),
                                   starCount: snapshot.settings.targetRoundWins,
                                   progress: championProgressLine(snapshot),
                                   finalWins: championFinalWinsLine(snapshot),
@@ -157,6 +158,7 @@ class _FigmaChampionViewState extends State<FigmaChampionView>
                     const SizedBox(height: 8),
                     _ResultLinks(
                       onViewRecap: widget.onViewRecap,
+                      onSaveCelebrationCard: widget.onSaveCelebrationCard,
                       onChangeSettings: widget.onChangeSettings,
                     ),
                   ],
@@ -520,48 +522,69 @@ class _StarRow extends StatelessWidget {
 class _ResultLinks extends StatelessWidget {
   const _ResultLinks({
     required this.onViewRecap,
+    required this.onSaveCelebrationCard,
     required this.onChangeSettings,
   });
 
   final VoidCallback onViewRecap;
+  final VoidCallback onSaveCelebrationCard;
   final VoidCallback onChangeSettings;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: 36,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          TextButton(
-            key: const Key('champion-view-recap'),
-            onPressed: onViewRecap,
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.figmaCaption,
-              padding: EdgeInsets.zero,
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              textStyle: _ChampionText.link,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            TextButton(
+              key: const Key('champion-view-recap'),
+              onPressed: onViewRecap,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.figmaCaption,
+                padding: EdgeInsets.zero,
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                textStyle: _ChampionText.link,
+              ),
+              child: const Text('View recap'),
             ),
-            child: const Text('View recap'),
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8),
-            child: Text('·', style: _ChampionText.link),
-          ),
-          TextButton(
-            key: const Key('champion-change-settings'),
-            onPressed: onChangeSettings,
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.figmaCaption,
-              padding: EdgeInsets.zero,
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              textStyle: _ChampionText.link,
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8),
+              child: Text('·', style: _ChampionText.link),
             ),
-            child: const Text('Change settings'),
-          ),
-        ],
+            TextButton(
+              key: const Key('champion-save-card'),
+              onPressed: onSaveCelebrationCard,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.figmaCaption,
+                padding: EdgeInsets.zero,
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                textStyle: _ChampionText.link,
+              ),
+              child: const Text('Save celebration card'),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8),
+              child: Text('·', style: _ChampionText.link),
+            ),
+            TextButton(
+              key: const Key('champion-change-settings'),
+              onPressed: onChangeSettings,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.figmaCaption,
+                padding: EdgeInsets.zero,
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                textStyle: _ChampionText.link,
+              ),
+              child: const Text('Change settings'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -678,28 +701,3 @@ abstract final class _ChampionText {
   );
 }
 
-const _championMascotFiles = <String, String>{
-  'Yellow Star': 'star.png',
-  'Pink Heart': 'heart.png',
-  'Blue Planet': 'galaxy.png',
-  'Purple Moon': 'moon.png',
-  'Orange Paw': 'paw.png',
-  'Green Leaf': 'leaf.png',
-  'Playful Cat-Tail': 'cyan-cat.png',
-  'Petal Pop': 'petal-pop.png',
-  'Ribbon Cheer': 'ribbon-cheer.png',
-  'Bubble Pop': 'bubble-pop.png',
-  'Royal Rascal': 'royal-rascal.png',
-  'Prism Spark': 'prism-spark.png',
-  'Neon Bolt': 'neon-bolt.png',
-  'Goggle Racer': 'goggle-racer.png',
-  'Galaxy Scout': 'galaxy-scout.png',
-};
-
-String _championMascotAsset(MatchSnapshot snapshot) {
-  final id = championPlayerId(snapshot);
-  final index = snapshot.roster.indexWhere((player) => player.id == id);
-  final avatar = index < 0 ? 0 : snapshot.roster[index].avatarIndex;
-  final file = _championMascotFiles[playerFaceFor(avatar).label] ?? 'paw.png';
-  return 'assets/images/figma/round-winner/$file';
-}

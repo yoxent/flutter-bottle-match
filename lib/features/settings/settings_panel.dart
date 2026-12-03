@@ -26,7 +26,7 @@ const kShowBackgroundThemeSelector = false;
 const kShowVolumeSliders = false;
 
 /// Flip to true to show the session cartridge (How to play / Skip turn).
-const kShowHowToPlayPanel = false;
+const kShowHowToPlayPanel = true;
 
 /// Settings overlay over a dimmed scrim (Figma node `520:5473`). Close sits
 /// where the home settings icon is.

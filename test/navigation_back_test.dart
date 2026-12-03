@@ -57,7 +57,7 @@ void main() {
     expect(find.text('Create A Match'), findsNothing);
   });
 
-  testWidgets('back from a recovered match returns to recovery', (
+  testWidgets('recovery route redirects home while recovery UI is off', (
     tester,
   ) async {
     await _pump(
@@ -68,20 +68,9 @@ void main() {
     final context = tester.element(find.byKey(const Key('new-game')));
     GoRouter.of(context).go('/recovery');
     await tester.pumpAndSettle();
-    await _tap(tester, 'resume-saved-match');
-    expect(find.byKey(const Key('begin-round')), findsNothing);
-    expect(find.byTooltip('Back'), findsNothing);
-    expect(find.text('Pause'), findsOneWidget);
 
-    await tester.tap(find.text('Pause'));
-    await tester.pumpAndSettle();
-    expect(find.byTooltip('Back'), findsOneWidget);
-
-    await _back(tester);
-
-    expect(find.textContaining('not reshuffled'), findsOneWidget);
-    expect(find.text('Players'), findsNothing);
-    expect(find.text('Create A Match'), findsNothing);
+    expect(find.text('Create A Match'), findsOneWidget);
+    expect(find.textContaining('not reshuffled'), findsNothing);
   });
 
   testWidgets('closing settings returns to the home hero', (tester) async {

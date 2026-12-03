@@ -10,7 +10,8 @@ import '../features/gameplay/physical/match_summary_screen.dart';
 import '../features/gameplay/physical/physical_session_screen.dart';
 import '../features/gameplay/physical/setup_draft.dart';
 import '../features/home/home_screen.dart';
-import '../features/recovery/recovery_screen.dart';
+import '../features/recovery/recovery_screen.dart'
+    show RecoveryScreen, kEnableRecoveryScreen;
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -72,6 +73,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                     child: HowToPlayScreen(
                       initial: _draftFrom(state.extra),
                       replaceMatchId: state.uri.queryParameters['replace'],
+                      // Mid-match (pause) opens with ?view=1 — Got it only pops.
+                      viewOnly: state.uri.queryParameters['view'] == '1',
                     ),
                   );
                 },
@@ -89,6 +92,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'recovery',
             name: 'recovery',
+            redirect: (context, state) {
+              // Recovery UI disabled; keep route for tests / re-enable.
+              if (!kEnableRecoveryScreen) {
+                return '/';
+              }
+              return null;
+            },
             pageBuilder: (context, state) => NoTransitionPage<void>(
               key: state.pageKey,
               child: const RecoveryScreen(),

@@ -30,7 +30,9 @@ import '../../../domain/rules/goal_evaluation.dart';
 import '../../../domain/rules/phase_transition.dart';
 import '../../../domain/rules/player_names.dart';
 import 'digital_play_view.dart';
+import 'figma_celebration_card_view.dart';
 import 'figma_champion_view.dart';
+import 'figma_pause_view.dart';
 import 'figma_recap_view.dart';
 import 'figma_round_win_view.dart';
 import 'match_copy.dart';
@@ -38,6 +40,9 @@ import 'setup_draft.dart';
 import 'player_faces.dart';
 import 'round_opening_view.dart';
 import 'round_win_view.dart';
+
+/// Flip to true to show the unfinished-match standings body.
+const kShowUnfinishedMatchBody = false;
 
 class PhysicalSessionScreen extends ConsumerStatefulWidget {
   const PhysicalSessionScreen({super.key});
@@ -60,6 +65,7 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
   late final AnimationController _settingsMotion;
   var _settingsOpen = false;
   var _showRecap = false;
+  var _showCelebrationCard = false;
 
   @override
   void initState() {
@@ -130,8 +136,13 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
       if (isMatchJustCompleted(previous?.value?.phase, next.value?.phase)) {
         unawaited(ref.read(matchAdsProvider).showMatchCompletedAd());
       }
-      if (_showRecap && next.value?.phase != MatchPhase.championship) {
-        setState(() => _showRecap = false);
+      if (next.value?.phase != MatchPhase.championship) {
+        if (_showRecap || _showCelebrationCard) {
+          setState(() {
+            _showRecap = false;
+            _showCelebrationCard = false;
+          });
+        }
       }
     });
     _scheduleTicker(session.value);
@@ -150,8 +161,14 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
         );
     final figmaRoundWin = showsFigmaRoundWin(snapshot, theme);
     final figmaChampion = showsFigmaChampion(snapshot, theme);
+    final figmaPause = showsFigmaPause(snapshot, theme);
     final stage =
-        opening || digitalPlay || passStage || figmaRoundWin || figmaChampion;
+        opening ||
+        digitalPlay ||
+        passStage ||
+        figmaRoundWin ||
+        figmaChampion ||
+        figmaPause;
     final locked = _playLocked(snapshot);
     final headerChrome = _SessionHeaderChrome.forStage(
       snapshot: snapshot,
@@ -160,7 +177,9 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
       passStage: passStage,
       figmaRoundWin: figmaRoundWin,
       figmaChampion: figmaChampion,
+      figmaPause: figmaPause,
       showRecap: _showRecap,
+      showCelebrationCard: _showCelebrationCard,
       theme: theme,
       onOpenSettings: () => unawaited(_openSettings()),
       onDigitalPlayPause: () => unawaited(_pauseFromDigitalPlay()),
@@ -171,6 +190,14 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
         }),
       ),
       onCloseRecap: () => setState(() => _showRecap = false),
+      onCloseCelebrationCard: () =>
+          setState(() => _showCelebrationCard = false),
+      onResumePause: () => unawaited(
+        _run(() async {
+          await ref.read(matchSessionProvider.notifier).resume();
+          return null;
+        }),
+      ),
     );
     return PopScope(
       canPop: _allowPop,
@@ -220,7 +247,15 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
                   },
                   onOpenSettings: () => unawaited(_openSettings()),
                   showRecap: _showRecap,
-                  onOpenRecap: () => setState(() => _showRecap = true),
+                  onOpenRecap: () => setState(() {
+                    _showRecap = true;
+                    _showCelebrationCard = false;
+                  }),
+                  showCelebrationCard: _showCelebrationCard,
+                  onOpenCelebrationCard: () => setState(() {
+                    _showCelebrationCard = true;
+                    _showRecap = false;
+                  }),
                   guessFeedback: _guessFeedback,
                   solvedReveal: _solvedReveal,
                   onCheck: _checkArrangement,
@@ -431,6 +466,8 @@ class _SessionBody extends ConsumerWidget {
     required this.onOpenSettings,
     required this.showRecap,
     required this.onOpenRecap,
+    required this.showCelebrationCard,
+    required this.onOpenCelebrationCard,
     required this.guessFeedback,
     required this.solvedReveal,
     required this.onCheck,
@@ -447,6 +484,8 @@ class _SessionBody extends ConsumerWidget {
   final VoidCallback onOpenSettings;
   final bool showRecap;
   final VoidCallback onOpenRecap;
+  final bool showCelebrationCard;
+  final VoidCallback onOpenCelebrationCard;
   final bool guessFeedback;
   final bool solvedReveal;
   final VoidCallback onCheck;
@@ -533,6 +572,12 @@ class _SessionBody extends ConsumerWidget {
           onMainMenu: onHome,
         );
       }
+      if (showCelebrationCard) {
+        return FigmaCelebrationCardView(
+          snapshot: snapshot,
+          reducedMotion: reducedMotion,
+        );
+      }
       return FigmaChampionView(
         snapshot: snapshot,
         reducedMotion: reducedMotion,
@@ -540,6 +585,17 @@ class _SessionBody extends ConsumerWidget {
         onPlayAgain: () => onRun(notifier.playAgain),
         onChangeSettings: onChangeSettings,
         onViewRecap: onOpenRecap,
+        onSaveCelebrationCard: onOpenCelebrationCard,
+      );
+    }
+    if (showsFigmaPause(snapshot, theme)) {
+      return FigmaPauseView(
+        snapshot: snapshot,
+        error: error,
+        canSkipTurn: _canSkip,
+        onResume: () => onRun(notifier.resume),
+        onEndMatch: () => onRun(notifier.endEarly),
+        onSkipTurn: () => onRun(notifier.skipTurn),
       );
     }
     final celebrate = _celebratesRound(snapshot);
@@ -804,14 +860,16 @@ class _SessionBody extends ConsumerWidget {
         ],
       ),
       MatchPhase.unfinishedMatch => (
-        body: [
-          Text('Unfinished match', style: text.headlineSmall),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'These are the current standings. This is not a championship.',
-            style: text.bodyLarge,
-          ),
-        ],
+        body: kShowUnfinishedMatchBody
+            ? [
+                Text('Unfinished match', style: text.headlineSmall),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'These are the current standings. This is not a championship.',
+                  style: text.bodyLarge,
+                ),
+              ]
+            : const [],
         actions: const [],
       ),
       MatchPhase.setup => (
@@ -1239,15 +1297,48 @@ class _SessionHeaderChrome {
     required bool passStage,
     required bool figmaRoundWin,
     required bool figmaChampion,
+    required bool figmaPause,
     required bool showRecap,
+    required bool showCelebrationCard,
     required BackgroundTheme theme,
     required VoidCallback onOpenSettings,
     required VoidCallback onDigitalPlayPause,
     required VoidCallback onStagePause,
     required VoidCallback onCloseRecap,
+    required VoidCallback onCloseCelebrationCard,
+    required VoidCallback onResumePause,
   }) {
     if (snapshot == null) {
       return null;
+    }
+    if (figmaPause) {
+      final name = currentPlayerName(snapshot);
+      return _SessionHeaderChrome(
+        title: 'Match paused',
+        subtitle: "$name's turn",
+        actions: [
+          CircleIconButton(
+            key: const Key('pause-close'),
+            tooltip: 'Resume',
+            iconAsset: _recapCloseAsset,
+            onPressed: onResumePause,
+          ),
+        ],
+      );
+    }
+    if (showCelebrationCard && figmaChampion) {
+      return _SessionHeaderChrome(
+        title: 'Celebration card',
+        subtitle: '',
+        actions: [
+          CircleIconButton(
+            key: const Key('celebration-card-close'),
+            tooltip: 'Close',
+            iconAsset: _recapCloseAsset,
+            onPressed: onCloseCelebrationCard,
+          ),
+        ],
+      );
     }
     if (showRecap && figmaChampion) {
       return _SessionHeaderChrome(
@@ -1291,7 +1382,7 @@ class _SessionHeaderChrome {
         ],
       );
     }
-    if (!opening && !digitalPlay && !passStage) {
+    if (!opening && !digitalPlay && !passStage && !figmaPause) {
       return null;
     }
     final title = roundOpeningLabel(snapshot.roundNumber);

@@ -14,6 +14,9 @@ import '../../domain/models/match_phase.dart';
 import '../../domain/models/match_snapshot.dart';
 import '../../domain/rules/player_names.dart';
 
+/// Flip to true to show the paused-recovery screen at `/recovery`.
+const kEnableRecoveryScreen = false;
+
 class RecoveryScreen extends ConsumerWidget {
   const RecoveryScreen({super.key});
 
