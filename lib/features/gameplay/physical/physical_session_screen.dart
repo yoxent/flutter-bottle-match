@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../application/audio/button_press.dart';
@@ -10,6 +11,7 @@ import '../../../application/controllers/match_session_controller.dart';
 import '../../../application/controllers/saved_match_controller.dart';
 import '../../../application/controllers/settings_controller.dart';
 import '../../../design_system/components/action_footer.dart';
+import '../../../design_system/components/buttons/circle_icon_button.dart';
 import '../../../design_system/components/buttons/game_button.dart';
 import '../../../design_system/components/game_page.dart';
 import '../../settings/settings_panel.dart';
@@ -151,6 +153,21 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
     final stage =
         opening || digitalPlay || passStage || figmaRoundWin || figmaChampion;
     final locked = _playLocked(snapshot);
+    final headerChrome = _SessionHeaderChrome.forStage(
+      snapshot: snapshot,
+      opening: opening,
+      digitalPlay: digitalPlay,
+      passStage: passStage,
+      theme: theme,
+      onOpenSettings: () => unawaited(_openSettings()),
+      onDigitalPlayPause: () => unawaited(_pauseFromDigitalPlay()),
+      onStagePause: () => unawaited(
+        _run(() async {
+          await ref.read(matchSessionProvider.notifier).pauseForInterruption();
+          return null;
+        }),
+      ),
+    );
     return PopScope(
       canPop: _allowPop,
       onPopInvokedWithResult: (didPop, _) {
@@ -163,11 +180,12 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
         fit: StackFit.expand,
         children: [
           GamePage(
-            title: stage ? null : _pageTitle(snapshot),
+            title: stage ? headerChrome?.title : _pageTitle(snapshot),
+            subtitle: stage ? headerChrome?.subtitle : null,
             showBack: !stage && !locked,
             bleed: stage,
             onBack: () => unawaited(_leave()),
-            actions: const [],
+            actions: headerChrome?.actions ?? const [],
             body: session.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, _) => Text('$error'),
@@ -196,7 +214,6 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
                       ),
                     );
                   },
-                  onBack: () => unawaited(_leave()),
                   onOpenSettings: () => unawaited(_openSettings()),
                   showRecap: _showRecap,
                   onOpenRecap: () => setState(() => _showRecap = true),
@@ -205,7 +222,6 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
                   solvedReveal: _solvedReveal,
                   onCheck: _checkArrangement,
                   onDismissDigitalFeedback: _dismissDigitalFeedback,
-                  onDigitalPlayPause: () => unawaited(_pauseFromDigitalPlay()),
                 );
               },
             ),
@@ -409,7 +425,6 @@ class _SessionBody extends ConsumerWidget {
     required this.onRun,
     required this.onHome,
     required this.onChangeSettings,
-    required this.onBack,
     required this.onOpenSettings,
     required this.showRecap,
     required this.onOpenRecap,
@@ -418,7 +433,6 @@ class _SessionBody extends ConsumerWidget {
     required this.solvedReveal,
     required this.onCheck,
     required this.onDismissDigitalFeedback,
-    required this.onDigitalPlayPause,
   });
 
   final MatchSnapshot snapshot;
@@ -428,7 +442,6 @@ class _SessionBody extends ConsumerWidget {
   final Future<void> Function(Future<String?> Function() action) onRun;
   final VoidCallback onHome;
   final VoidCallback onChangeSettings;
-  final VoidCallback onBack;
   final VoidCallback onOpenSettings;
   final bool showRecap;
   final VoidCallback onOpenRecap;
@@ -437,7 +450,6 @@ class _SessionBody extends ConsumerWidget {
   final bool solvedReveal;
   final VoidCallback onCheck;
   final VoidCallback onDismissDigitalFeedback;
-  final VoidCallback onDigitalPlayPause;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -447,12 +459,6 @@ class _SessionBody extends ConsumerWidget {
         snapshot: snapshot,
         error: error,
         onBegin: () => onRun(notifier.beginRound),
-        onBack: onBack,
-        onPause: () => onRun(() async {
-          await notifier.pauseForInterruption();
-          return null;
-        }),
-        onSettings: onOpenSettings,
       );
     }
     final reducedMotion = ref
@@ -484,7 +490,6 @@ class _SessionBody extends ConsumerWidget {
         onUndo: () => onRun(notifier.undoBottleMove),
         onCheck: onCheck,
         onDismiss: onDismissDigitalFeedback,
-        onPause: onDigitalPlayPause,
       );
     }
     if (_isTurnGate(snapshot)) {
@@ -492,10 +497,6 @@ class _SessionBody extends ConsumerWidget {
         snapshot: snapshot,
         error: error,
         onReady: () => onRun(notifier.markReady),
-        onPause: () => onRun(() async {
-          await notifier.pauseForInterruption();
-          return null;
-        }),
       );
     }
     final theme = ref
@@ -1216,6 +1217,98 @@ class _ScoreChip extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Per-phase title, subtitle, and trailing controls for bleed match-flow stages.
+class _SessionHeaderChrome {
+  const _SessionHeaderChrome({
+    required this.title,
+    required this.subtitle,
+    required this.actions,
+  });
+
+  final String title;
+  final String subtitle;
+  final List<Widget> actions;
+
+  static _SessionHeaderChrome? forStage({
+    required MatchSnapshot? snapshot,
+    required bool opening,
+    required bool digitalPlay,
+    required bool passStage,
+    required BackgroundTheme theme,
+    required VoidCallback onOpenSettings,
+    required VoidCallback onDigitalPlayPause,
+    required VoidCallback onStagePause,
+  }) {
+    if (snapshot == null) {
+      return null;
+    }
+    if (!opening && !digitalPlay && !passStage) {
+      return null;
+    }
+    final title = roundOpeningLabel(snapshot.roundNumber);
+    if (opening) {
+      return _SessionHeaderChrome(
+        title: title,
+        subtitle: _roundOpeningSubtitle(snapshot, theme),
+        actions: [
+          CircleIconButton(
+            key: const Key('round-opening-settings'),
+            tooltip: 'Settings',
+            iconAsset: CircleIconButton.settingsAsset,
+            onPressed: onOpenSettings,
+          ),
+        ],
+      );
+    }
+    if (digitalPlay) {
+      return _SessionHeaderChrome(
+        title: title,
+        subtitle: '${snapshot.settings.bottleCount} bottles',
+        actions: [
+          CircleIconButton(
+            key: const Key('digital-play-pause'),
+            tooltip: 'Pause',
+            icon: FLucideIcons.pause,
+            onPressed: onDigitalPlayPause,
+          ),
+        ],
+      );
+    }
+    return _SessionHeaderChrome(
+      title: title,
+      subtitle: _passPhoneSubtitle(snapshot, theme),
+      actions: [
+        CircleIconButton(
+          key: const Key('pass-phone-pause'),
+          tooltip: 'Pause',
+          icon: FLucideIcons.pause,
+          onPressed: onStagePause,
+        ),
+      ],
+    );
+  }
+
+  static String _roundOpeningSubtitle(
+    MatchSnapshot snapshot,
+    BackgroundTheme theme,
+  ) {
+    if (theme == BackgroundTheme.christmas) {
+      return '${snapshot.settings.bottleCount} bottles';
+    }
+    return roundOpeningScoreLine(snapshot);
+  }
+
+  static String _passPhoneSubtitle(
+    MatchSnapshot snapshot,
+    BackgroundTheme theme,
+  ) {
+    if (theme == BackgroundTheme.christmas) {
+      return '${snapshot.settings.bottleCount} bottles';
+    }
+    return roundOpeningScoreLine(snapshot);
   }
 }
 

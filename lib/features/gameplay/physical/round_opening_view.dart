@@ -2,11 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
-
 import '../../../application/audio/button_press.dart';
 import '../../../application/controllers/settings_controller.dart';
-import '../../../design_system/components/buttons/circle_icon_button.dart';
 import '../../../design_system/components/buttons/primary_button.dart';
 import '../../../design_system/components/game_page.dart';
 import '../../../design_system/components/panel_small.dart';
@@ -25,7 +22,6 @@ class PassPhoneView extends ConsumerWidget {
   const PassPhoneView({
     required this.snapshot,
     required this.onReady,
-    required this.onPause,
     this.error,
     super.key,
   });
@@ -33,7 +29,6 @@ class PassPhoneView extends ConsumerWidget {
   final MatchSnapshot snapshot;
   final String? error;
   final VoidCallback onReady;
-  final VoidCallback onPause;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -48,14 +43,12 @@ class PassPhoneView extends ConsumerWidget {
         snapshot: snapshot,
         error: error,
         onReady: onReady,
-        onPause: onPause,
       );
     }
     return _BubblePassPhone(
       snapshot: snapshot,
       error: error,
       onReady: onReady,
-      onPause: onPause,
     );
   }
 }
@@ -65,14 +58,12 @@ class _BubblePassPhone extends StatelessWidget {
   const _BubblePassPhone({
     required this.snapshot,
     required this.onReady,
-    required this.onPause,
     this.error,
   });
 
   final MatchSnapshot snapshot;
   final String? error;
   final VoidCallback onReady;
-  final VoidCallback onPause;
 
   @override
   Widget build(BuildContext context) {
@@ -92,11 +83,7 @@ class _BubblePassPhone extends StatelessWidget {
             ),
             child: Column(
               children: [
-                _StageHeader(
-                  label: roundOpeningLabel(snapshot.roundNumber),
-                  score: roundOpeningScoreLine(snapshot),
-                  onPause: onPause,
-                ),
+                const _StageBodyTopHairline(),
                 const Spacer(flex: 1),
                 const _NewRoundAnnouncement(headline: 'PASS THE PHONE!'),
                 const Spacer(flex: 1),
@@ -157,14 +144,12 @@ class _FigmaPassPhone extends ConsumerStatefulWidget {
   const _FigmaPassPhone({
     required this.snapshot,
     required this.onReady,
-    required this.onPause,
     this.error,
   });
 
   final MatchSnapshot snapshot;
   final String? error;
   final VoidCallback onReady;
-  final VoidCallback onPause;
 
   @override
   ConsumerState<_FigmaPassPhone> createState() => _FigmaPassPhoneState();
@@ -196,24 +181,6 @@ class _FigmaPassPhoneState extends ConsumerState<_FigmaPassPhone>
     shadows: [
       Shadow(color: Color(0xCC14052E), offset: Offset(0, 3), blurRadius: 0),
     ],
-  );
-
-  static const _titleStyle = TextStyle(
-    fontFamily: AppFontFamily.display,
-    fontSize: 22,
-    height: 28 / 22,
-    fontWeight: FontWeight.w800,
-    letterSpacing: 0,
-    color: Colors.white,
-  );
-
-  static const _bottlesStyle = TextStyle(
-    fontFamily: AppFontFamily.display,
-    fontSize: 13,
-    height: 20 / 13,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 0,
-    color: AppColors.figmaCaption,
   );
 
   static const _nameStyle = TextStyle(
@@ -283,7 +250,6 @@ class _FigmaPassPhoneState extends ConsumerState<_FigmaPassPhone>
   @override
   Widget build(BuildContext context) {
     final snapshot = widget.snapshot;
-    final bottles = snapshot.settings.bottleCount;
     final name = currentPlayerName(snapshot);
     final reducedMotion = ref
         .watch(settingsControllerProvider)
@@ -305,18 +271,6 @@ class _FigmaPassPhoneState extends ConsumerState<_FigmaPassPhone>
               opacity: _fade,
               child: Column(
                 children: [
-                  _FigmaOpeningHeader(
-                    title: roundOpeningLabel(snapshot.roundNumber),
-                    subtitle: '$bottles bottles',
-                    titleStyle: _titleStyle,
-                    subtitleStyle: _bottlesStyle,
-                    trailing: CircleIconButton(
-                      key: const Key('pass-phone-pause'),
-                      tooltip: 'Pause',
-                      icon: FLucideIcons.pause,
-                      onPressed: widget.onPause,
-                    ),
-                  ),
                   const Spacer(flex: 1),
                   Text(
                     _headline,
@@ -522,9 +476,6 @@ class RoundOpeningView extends ConsumerWidget {
   const RoundOpeningView({
     required this.snapshot,
     required this.onBegin,
-    required this.onBack,
-    required this.onPause,
-    required this.onSettings,
     this.error,
     super.key,
   });
@@ -532,9 +483,6 @@ class RoundOpeningView extends ConsumerWidget {
   final MatchSnapshot snapshot;
   final String? error;
   final VoidCallback onBegin;
-  final VoidCallback onBack;
-  final VoidCallback onPause;
-  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -550,7 +498,6 @@ class RoundOpeningView extends ConsumerWidget {
         snapshot: snapshot,
         error: error,
         onBegin: onBegin,
-        onSettings: onSettings,
       );
     }
     return _StagePanel(
@@ -558,8 +505,6 @@ class RoundOpeningView extends ConsumerWidget {
       snapshot: snapshot,
       error: error,
       onBegin: onBegin,
-      onBack: onBack,
-      onPause: onPause,
     );
   }
 }
@@ -570,7 +515,6 @@ class _FigmaRoundOpening extends StatelessWidget {
     required this.snapshot,
     required this.error,
     required this.onBegin,
-    required this.onSettings,
     super.key,
   });
 
@@ -616,24 +560,6 @@ class _FigmaRoundOpening extends StatelessWidget {
     color: AppColors.figmaCaption,
   );
 
-  static const _titleStyle = TextStyle(
-    fontFamily: AppFontFamily.display,
-    fontSize: 22,
-    height: 28 / 22,
-    fontWeight: FontWeight.w800,
-    letterSpacing: 0,
-    color: Colors.white,
-  );
-
-  static const _bottlesStyle = TextStyle(
-    fontFamily: AppFontFamily.display,
-    fontSize: 13,
-    height: 20 / 13,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 0,
-    color: AppColors.figmaCaption,
-  );
-
   static const _nameStyle = TextStyle(
     fontFamily: AppFontFamily.display,
     fontSize: 22,
@@ -664,11 +590,9 @@ class _FigmaRoundOpening extends StatelessWidget {
   final MatchSnapshot snapshot;
   final String? error;
   final VoidCallback onBegin;
-  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
-    final bottles = snapshot.settings.bottleCount;
     return SafeArea(
       top: false,
       child: Align(
@@ -684,18 +608,6 @@ class _FigmaRoundOpening extends StatelessWidget {
             ),
             child: Column(
               children: [
-                _FigmaOpeningHeader(
-                  title: roundOpeningLabel(snapshot.roundNumber),
-                  subtitle: '$bottles bottles',
-                  titleStyle: _titleStyle,
-                  subtitleStyle: _bottlesStyle,
-                  trailing: CircleIconButton(
-                    key: const Key('round-opening-settings'),
-                    tooltip: 'Settings',
-                    iconAsset: CircleIconButton.settingsAsset,
-                    onPressed: onSettings,
-                  ),
-                ),
                 const Spacer(flex: 1),
                 Text(
                   'A fresh mix!',
@@ -774,54 +686,6 @@ class _FigmaRoundOpening extends StatelessWidget {
   }
 }
 
-class _FigmaOpeningHeader extends StatelessWidget {
-  const _FigmaOpeningHeader({
-    required this.title,
-    required this.subtitle,
-    required this.titleStyle,
-    required this.subtitleStyle,
-    required this.trailing,
-  });
-
-  final String title;
-  final String subtitle;
-  final TextStyle titleStyle;
-  final TextStyle subtitleStyle;
-  final Widget trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 48,
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: titleStyle,
-                ),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: subtitleStyle,
-                ),
-              ],
-            ),
-          ),
-          trailing,
-        ],
-      ),
-    );
-  }
-}
-
 class _FigmaOrderRow extends StatelessWidget {
   const _FigmaOrderRow({required this.snapshot, required this.index});
 
@@ -894,16 +758,12 @@ class _StagePanel extends StatelessWidget {
     required this.snapshot,
     required this.error,
     required this.onBegin,
-    required this.onBack,
-    required this.onPause,
     super.key,
   });
 
   final MatchSnapshot snapshot;
   final String? error;
   final VoidCallback onBegin;
-  final VoidCallback onBack;
-  final VoidCallback onPause;
 
   @override
   Widget build(BuildContext context) {
@@ -923,12 +783,7 @@ class _StagePanel extends StatelessWidget {
             ),
             child: Column(
               children: [
-                _StageHeader(
-                  label: roundOpeningLabel(snapshot.roundNumber),
-                  score: roundOpeningScoreLine(snapshot),
-                  onBack: onBack,
-                  onPause: onPause,
-                ),
+                const _StageBodyTopHairline(),
                 const Spacer(flex: 1),
                 _NewRoundAnnouncement(
                   headline: 'NEW ROUND!',
@@ -979,120 +834,15 @@ class _StagePanel extends StatelessWidget {
   }
 }
 
-class _StageHeader extends StatelessWidget {
-  const _StageHeader({
-    required this.label,
-    required this.score,
-    required this.onPause,
-    this.onBack,
-  });
-
-  final String label;
-  final String score;
-  final VoidCallback? onBack;
-  final VoidCallback onPause;
+/// Divider below GamePage header chrome on Bubble stage bodies.
+class _StageBodyTopHairline extends StatelessWidget {
+  const _StageBodyTopHairline();
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Row(
-          children: [
-            if (onBack == null)
-              const SizedBox(
-                width: CircleIconButton.chromeSize,
-                height: CircleIconButton.chromeSize,
-              )
-            else
-              CircleIconButton(
-                tooltip: 'Back',
-                iconAsset: CircleIconButton.backAsset,
-                onPressed: onBack,
-              ),
-            Expanded(
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: _RoundPill(label: label),
-                ),
-              ),
-            ),
-            _HeaderIcon(
-              tooltip: 'Pause',
-              icon: FLucideIcons.pause,
-              onPressed: onPause,
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          score,
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: AppTypography.stageScore,
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Container(
-          height: 1,
-          color: AppColors.creamMuted.withValues(alpha: 0.45),
-        ),
-      ],
-    );
-  }
-}
-
-class _HeaderIcon extends ConsumerWidget {
-  const _HeaderIcon({
-    required this.tooltip,
-    required this.icon,
-    required this.onPressed,
-  });
-
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return buttonTap(
-      ref,
-      onPressed: onPressed,
-      child: IconButton(
-        tooltip: tooltip,
-        onPressed: onPressed,
-        icon: Icon(icon),
-        color: AppColors.cream,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(
-          minWidth: AppTouch.minimum,
-          minHeight: AppTouch.minimum,
-        ),
-      ),
-    );
-  }
-}
-
-class _RoundPill extends StatelessWidget {
-  const _RoundPill({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.stagePill,
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        border: Border.all(color: AppColors.creamMuted, width: 1.5),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.xs,
-        ),
-        child: Text(label, style: AppTypography.stageKicker),
-      ),
+    return Container(
+      height: 1,
+      color: AppColors.creamMuted.withValues(alpha: 0.45),
     );
   }
 }

@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
-
 import '../../../application/controllers/settings_controller.dart';
 import '../../../design_system/components/buttons/circle_icon_button.dart';
 import '../../../design_system/components/buttons/primary_button.dart';
@@ -31,7 +29,6 @@ class DigitalPlayView extends ConsumerWidget {
     required this.onUndo,
     required this.onCheck,
     required this.onDismiss,
-    required this.onPause,
     super.key,
   });
 
@@ -44,7 +41,6 @@ class DigitalPlayView extends ConsumerWidget {
   final VoidCallback onUndo;
   final VoidCallback onCheck;
   final VoidCallback onDismiss;
-  final VoidCallback onPause;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -64,7 +60,6 @@ class DigitalPlayView extends ConsumerWidget {
       onUndo: onUndo,
       onCheck: onCheck,
       onDismiss: onDismiss,
-      onPause: onPause,
       holidayChrome: theme == BackgroundTheme.christmas,
     );
     return shared;
@@ -82,7 +77,6 @@ class _DigitalPlayLayout extends StatefulWidget {
     required this.onUndo,
     required this.onCheck,
     required this.onDismiss,
-    required this.onPause,
     required this.holidayChrome,
   });
 
@@ -95,7 +89,6 @@ class _DigitalPlayLayout extends StatefulWidget {
   final VoidCallback onUndo;
   final VoidCallback onCheck;
   final VoidCallback onDismiss;
-  final VoidCallback onPause;
   final bool holidayChrome;
 
   @override
@@ -165,10 +158,7 @@ class _DigitalPlayLayoutState extends State<_DigitalPlayLayout> {
     const dismissLabel = 'NEXT PLAYER';
     const dismissKey = Key('next-player-feedback');
 
-    final titleStyle = widget.holidayChrome
-        ? _DigitalPlayChrome.titleStyle
-        : AppTypography.stageScore;
-    final subtitleStyle = widget.holidayChrome
+    final timerStyle = widget.holidayChrome
         ? _DigitalPlayChrome.subtitleStyle
         : AppTypography.stageNote;
     final promptStyle = widget.holidayChrome
@@ -197,13 +187,9 @@ class _DigitalPlayLayoutState extends State<_DigitalPlayLayout> {
             ),
             child: Column(
               children: [
-                _DigitalHeader(
-                  title: roundOpeningLabel(snapshot.roundNumber),
-                  subtitle: '${snapshot.settings.bottleCount} bottles',
-                  titleStyle: titleStyle,
-                  subtitleStyle: subtitleStyle,
-                  onPause: widget.onPause,
+                _DigitalBodyTopChrome(
                   timerLine: showTimer ? formatRemaining(remaining) : null,
+                  timerStyle: timerStyle,
                 ),
                 const Spacer(flex: 1),
                 _TurnNameplate(
@@ -292,67 +278,23 @@ class _DigitalPlayLayoutState extends State<_DigitalPlayLayout> {
   }
 }
 
-class _DigitalHeader extends StatelessWidget {
-  const _DigitalHeader({
-    required this.title,
-    required this.subtitle,
-    required this.titleStyle,
-    required this.subtitleStyle,
-    required this.onPause,
+class _DigitalBodyTopChrome extends StatelessWidget {
+  const _DigitalBodyTopChrome({
+    required this.timerStyle,
     this.timerLine,
   });
 
-  final String title;
-  final String subtitle;
-  final TextStyle titleStyle;
-  final TextStyle subtitleStyle;
-  final VoidCallback onPause;
   final String? timerLine;
+  final TextStyle timerStyle;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          height: CircleIconButton.chromeSize,
-          child: Row(
-            children: [
-              const SizedBox(width: CircleIconButton.chromeSize),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: titleStyle,
-                    ),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: subtitleStyle,
-                    ),
-                  ],
-                ),
-              ),
-              CircleIconButton(
-                key: const Key('digital-play-pause'),
-                tooltip: 'Pause',
-                icon: FLucideIcons.pause,
-                onPressed: onPause,
-              ),
-            ],
-          ),
-        ),
         if (timerLine != null) ...[
+          Text(timerLine!, textAlign: TextAlign.center, style: timerStyle),
           const SizedBox(height: AppSpacing.xxs),
-          Text(timerLine!, textAlign: TextAlign.center, style: subtitleStyle),
         ],
         const SizedBox(height: AppSpacing.xs),
         Container(
@@ -365,15 +307,6 @@ class _DigitalHeader extends StatelessWidget {
 }
 
 class _DigitalPlayChrome {
-  static const titleStyle = TextStyle(
-    fontFamily: AppFontFamily.display,
-    fontSize: 22,
-    height: 28 / 22,
-    fontWeight: FontWeight.w800,
-    letterSpacing: 0,
-    color: Colors.white,
-  );
-
   static const subtitleStyle = TextStyle(
     fontFamily: AppFontFamily.display,
     fontSize: 13,
