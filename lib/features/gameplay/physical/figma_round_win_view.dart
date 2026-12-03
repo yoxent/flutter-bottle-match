@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../design_system/components/buttons/circle_icon_button.dart';
 import '../../../design_system/components/buttons/primary_button.dart';
 import '../../../design_system/components/game_page.dart';
+import '../../../design_system/components/panel_small.dart';
 import '../../../design_system/tokens/colors.dart';
 import '../../../design_system/tokens/spacing.dart';
 import '../../../design_system/tokens/typography.dart';
@@ -15,8 +16,8 @@ import 'player_faces.dart';
 /// Christmas round winner (Figma `513:13717`).
 ///
 /// Shown after a solving check once the inline reveal is dismissed, while the
-/// match still has rounds left. Bubble and the champion screen stay on the
-/// previous celebration.
+/// match still has rounds left. Bubble keeps the previous celebration; Christmas
+/// championship uses [showsFigmaChampion].
 bool showsFigmaRoundWin(MatchSnapshot? snapshot, BackgroundTheme theme) {
   return theme == BackgroundTheme.christmas &&
       snapshot != null &&
@@ -285,7 +286,7 @@ class _Hero extends StatelessWidget {
               end: _FigmaRoundWinViewState._heroEnd,
               dy: 36,
               child: SizedBox(
-                height: 405.375,
+                height: 406,
                 child: Stack(
                   alignment: Alignment.topCenter,
                   clipBehavior: Clip.none,
@@ -357,17 +358,24 @@ class _WinnerRibbon extends StatelessWidget {
 
   final String name;
 
+  static const _asset = 'assets/images/figma/pink-ribbon.png';
+  static const _width = 298.0;
+  static const _height = 131.0;
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 298,
-      height: 130.375,
+      width: _width,
+      height: _height,
       child: Stack(
         alignment: Alignment.center,
         children: [
-          const CustomPaint(
-            size: Size(298, 130.375),
-            painter: _RibbonPainter(),
+          const Image(
+            image: AssetImage(_asset),
+            width: _width,
+            height: _height,
+            filterQuality: FilterQuality.high,
+            excludeFromSemantics: true,
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -388,11 +396,18 @@ class _WinnerRibbon extends StatelessWidget {
 class _GoldPedestal extends StatelessWidget {
   const _GoldPedestal();
 
+  static const _asset = 'assets/images/figma/gold-pedestal.png';
+  static const _width = 214.0;
+  static const _height = 115.0;
+
   @override
   Widget build(BuildContext context) {
-    return const CustomPaint(
-      size: Size(214, 114.133),
-      painter: _PedestalPainter(),
+    return const Image(
+      image: AssetImage(_asset),
+      width: _width,
+      height: _height,
+      filterQuality: FilterQuality.high,
+      excludeFromSemantics: true,
     );
   }
 }
@@ -451,46 +466,24 @@ class _ScoreChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 106,
-      height: 64,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF664799), Color(0xFF503180), Color(0xFF2A1547)],
-            stops: [0, 0.45, 1],
+    return PanelScoreShell(
+      contentPadding: const EdgeInsets.fromLTRB(20, 6, 20, 11),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: _FigmaRoundWinText.chipName.copyWith(color: nameColor),
           ),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x6B080314),
-              offset: Offset(0, 9),
-              blurRadius: 15.3,
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 6, 20, 11),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: _FigmaRoundWinText.chipName.copyWith(color: nameColor),
-              ),
-              Text(
-                '$wins',
-                textAlign: TextAlign.center,
-                style: _FigmaRoundWinText.chipScore,
-              ),
-            ],
+          Text(
+            '$wins',
+            textAlign: TextAlign.center,
+            style: _FigmaRoundWinText.chipScore,
           ),
-        ),
+        ],
       ),
     );
   }
@@ -536,83 +529,6 @@ class _Rise extends StatelessWidget {
       child: child,
     );
   }
-}
-
-/// Pink ribbon face from Figma `37:18` (radial Pink/Light → Pink/Base → Pink/Shadow).
-class _RibbonPainter extends CustomPainter {
-  const _RibbonPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final path = Path()
-      ..moveTo(w * 0.16, h * 0.28)
-      ..quadraticBezierTo(w * 0.5, h * 0.16, w * 0.84, h * 0.28)
-      ..lineTo(w * 0.96, h * 0.46)
-      ..lineTo(w, h * 0.62)
-      ..lineTo(w * 0.84, h * 0.52)
-      ..lineTo(w * 0.84, h * 0.7)
-      ..quadraticBezierTo(w * 0.5, h * 0.86, w * 0.16, h * 0.7)
-      ..lineTo(w * 0.16, h * 0.52)
-      ..lineTo(0, h * 0.62)
-      ..lineTo(w * 0.04, h * 0.46)
-      ..close();
-    final paint = Paint()
-      ..shader = const RadialGradient(
-        center: Alignment(0, -0.1),
-        radius: 0.9,
-        colors: [
-          Color(0xFFFF88E5),
-          Color(0xFFF306BC),
-          Color(0xFFF306BC),
-          Color(0xFFB60090),
-        ],
-        stops: [0, 0.27, 0.78, 1],
-      ).createShader(Offset.zero & size);
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// Gold pedestal top from Figma `37:104` (Yellow/Light).
-class _PedestalPainter extends CustomPainter {
-  const _PedestalPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final gold = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFFFFF6A0), Color(0xFFFFF05E), Color(0xFFFFCF00)],
-        stops: [0, 0.24, 1],
-      ).createShader(Offset.zero & size);
-    final rim = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..color = const Color(0xFFFFE654);
-    final lower = Rect.fromLTWH(
-      0,
-      size.height * 0.34,
-      size.width,
-      size.height * 0.5,
-    );
-    final upper = Rect.fromLTWH(
-      size.width * 0.12,
-      size.height * 0.08,
-      size.width * 0.76,
-      size.height * 0.42,
-    );
-    canvas.drawOval(lower, gold);
-    canvas.drawOval(upper, gold);
-    canvas.drawOval(upper, rim);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 abstract final class _FigmaRoundWinText {

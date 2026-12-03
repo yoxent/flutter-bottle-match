@@ -104,6 +104,46 @@ String roundWinnerGoalLine(MatchSnapshot snapshot) {
   return "$name's goal · $score / $target wins";
 }
 
+/// Header subtitle on the Christmas champion screen.
+String championHeaderSubtitle(MatchSnapshot snapshot) {
+  final rounds = snapshot.roundNumber;
+  final unit = rounds == 1 ? 'round' : 'rounds';
+  return '${roundWinnerGoalLine(snapshot)} · $rounds $unit played';
+}
+
+/// "$name wins the match!" under Champion!
+String championWinsLine(MatchSnapshot snapshot) {
+  final name = visibleName(snapshot.roster, championPlayerId(snapshot));
+  return '$name wins the match!';
+}
+
+/// "$score / $target ROUND WINS" under the star row.
+String championProgressLine(MatchSnapshot snapshot) {
+  final id = championPlayerId(snapshot);
+  final score = id == null ? 0 : (snapshot.scores[id] ?? 0);
+  final target = snapshot.settings.targetRoundWins;
+  return '$score / $target ROUND WINS';
+}
+
+/// "FINAL WINS   A: n  ·  B: n" roster order.
+String championFinalWinsLine(MatchSnapshot snapshot) {
+  final parts = <String>[
+    for (final player in snapshot.roster)
+      '${visibleName(snapshot.roster, player.id)}: '
+          '${snapshot.scores[player.id] ?? 0}',
+  ];
+  return 'FINAL WINS   ${parts.join('  ·  ')}';
+}
+
+/// "$n bottles · $n rounds played".
+String championBottlesRoundsLine(MatchSnapshot snapshot) {
+  final bottles = snapshot.settings.bottleCount;
+  final bottleUnit = bottles == 1 ? 'bottle' : 'bottles';
+  final rounds = snapshot.roundNumber;
+  final roundUnit = rounds == 1 ? 'round' : 'rounds';
+  return '$bottles $bottleUnit · $rounds $roundUnit played';
+}
+
 String winConditionSummary(List<Player> roster, MatchSettings settings) {
   final target = settings.targetRoundWins;
   final wins = target == 1 ? 'round win' : 'round wins';

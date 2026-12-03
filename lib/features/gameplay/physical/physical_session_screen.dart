@@ -28,6 +28,8 @@ import '../../../domain/rules/goal_evaluation.dart';
 import '../../../domain/rules/phase_transition.dart';
 import '../../../domain/rules/player_names.dart';
 import 'digital_play_view.dart';
+import 'figma_champion_view.dart';
+import 'figma_recap_view.dart';
 import 'figma_round_win_view.dart';
 import 'match_copy.dart';
 import 'setup_draft.dart';
@@ -55,6 +57,7 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
   var _solvedReveal = false;
   late final AnimationController _settingsMotion;
   var _settingsOpen = false;
+  var _showRecap = false;
 
   @override
   void initState() {
@@ -125,6 +128,9 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
       if (isMatchJustCompleted(previous?.value?.phase, next.value?.phase)) {
         unawaited(ref.read(matchAdsProvider).showMatchCompletedAd());
       }
+      if (_showRecap && next.value?.phase != MatchPhase.championship) {
+        setState(() => _showRecap = false);
+      }
     });
     _scheduleTicker(session.value);
 
@@ -141,7 +147,9 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
           orElse: () => BackgroundTheme.christmas,
         );
     final figmaRoundWin = showsFigmaRoundWin(snapshot, theme);
-    final stage = opening || digitalPlay || passStage || figmaRoundWin;
+    final figmaChampion = showsFigmaChampion(snapshot, theme);
+    final stage =
+        opening || digitalPlay || passStage || figmaRoundWin || figmaChampion;
     final locked = _playLocked(snapshot);
     return PopScope(
       canPop: _allowPop,
@@ -190,6 +198,9 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
                   },
                   onBack: () => unawaited(_leave()),
                   onOpenSettings: () => unawaited(_openSettings()),
+                  showRecap: _showRecap,
+                  onOpenRecap: () => setState(() => _showRecap = true),
+                  onCloseRecap: () => setState(() => _showRecap = false),
                   guessFeedback: _guessFeedback,
                   solvedReveal: _solvedReveal,
                   onCheck: _checkArrangement,
@@ -400,6 +411,9 @@ class _SessionBody extends ConsumerWidget {
     required this.onChangeSettings,
     required this.onBack,
     required this.onOpenSettings,
+    required this.showRecap,
+    required this.onOpenRecap,
+    required this.onCloseRecap,
     required this.guessFeedback,
     required this.solvedReveal,
     required this.onCheck,
@@ -416,6 +430,9 @@ class _SessionBody extends ConsumerWidget {
   final VoidCallback onChangeSettings;
   final VoidCallback onBack;
   final VoidCallback onOpenSettings;
+  final bool showRecap;
+  final VoidCallback onOpenRecap;
+  final VoidCallback onCloseRecap;
   final bool guessFeedback;
   final bool solvedReveal;
   final VoidCallback onCheck;
@@ -503,6 +520,27 @@ class _SessionBody extends ConsumerWidget {
             ? () => onRun(notifier.endEarly)
             : null,
         onSettings: onOpenSettings,
+      );
+    }
+    if (showsFigmaChampion(snapshot, theme)) {
+      if (showRecap) {
+        return FigmaRecapView(
+          snapshot: snapshot,
+          error: error,
+          onClose: onCloseRecap,
+          onPlayAgain: () => onRun(notifier.playAgain),
+          onChangeSettings: onChangeSettings,
+          onMainMenu: onHome,
+        );
+      }
+      return FigmaChampionView(
+        snapshot: snapshot,
+        reducedMotion: reducedMotion,
+        error: error,
+        onSettings: onOpenSettings,
+        onPlayAgain: () => onRun(notifier.playAgain),
+        onChangeSettings: onChangeSettings,
+        onViewRecap: onOpenRecap,
       );
     }
     final celebrate = _celebratesRound(snapshot);
@@ -756,7 +794,7 @@ class _SessionBody extends ConsumerWidget {
             key: const Key('play-again'),
             label: 'Play again',
             color: AppColors.yellow,
-            onPressed: onChangeSettings,
+            onPressed: () => onRun(notifier.playAgain),
           ),
           _primary(
             key: const Key('back-to-home'),
