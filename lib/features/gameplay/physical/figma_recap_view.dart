@@ -40,7 +40,7 @@ class FigmaRecapView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final championId = championPlayerId(snapshot);
-    final standings = _standingIds(snapshot);
+    final standings = standingPlayerIds(snapshot);
     final roundWins = [
       for (final win in snapshot.wins.reversed)
         if (!win.reversed) win,
@@ -597,26 +597,6 @@ abstract final class _RecapText {
     fontWeight: FontWeight.w600,
     color: AppColors.figmaCaption,
   );
-}
-
-List<String> _standingIds(MatchSnapshot snapshot) {
-  final turn = snapshot.roundOrder.isEmpty
-      ? [for (final player in snapshot.roster) player.id]
-      : snapshot.roundOrder;
-  final turnRank = <String, int>{
-    for (var i = 0; i < turn.length; i++) turn[i]: i,
-  };
-  final ids = [for (final player in snapshot.roster) player.id];
-  ids.sort((a, b) {
-    final scoreCmp = (snapshot.scores[b] ?? 0).compareTo(
-      snapshot.scores[a] ?? 0,
-    );
-    if (scoreCmp != 0) {
-      return scoreCmp;
-    }
-    return (turnRank[a] ?? 0).compareTo(turnRank[b] ?? 0);
-  });
-  return ids;
 }
 
 Color _standingNameColor(int index) {

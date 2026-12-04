@@ -251,13 +251,9 @@ String? latestWinnerId(MatchSnapshot snapshot) {
   return null;
 }
 
-/// Up to [limit] players for the round-win list.
-///
-/// Distinct scores stay in highest-first order. When two of those players
-/// share a score, the selected players are shown in this round's turn order
-/// instead. Turn order also decides who keeps the last place when more than
-/// [limit] players share that score.
-List<String> topScorerIds(MatchSnapshot snapshot, {int limit = 3}) {
+/// All roster players for a scoreboard: highest score first; ties keep this
+/// round's turn order (earlier seat first).
+List<String> standingPlayerIds(MatchSnapshot snapshot) {
   final turn = snapshot.roundOrder.isEmpty
       ? [for (final player in snapshot.roster) player.id]
       : snapshot.roundOrder;
@@ -272,45 +268,30 @@ List<String> topScorerIds(MatchSnapshot snapshot, {int limit = 3}) {
   int seat(String id) =>
       turnRank[id] ?? fallback[id] ?? turn.length + ids.length;
 
-  final ranked = [...ids]
-    ..sort((a, b) {
-      final byScore = (snapshot.scores[b] ?? 0).compareTo(
-        snapshot.scores[a] ?? 0,
-      );
-      if (byScore != 0) {
-        return byScore;
-      }
-      final bySeat = seat(a).compareTo(seat(b));
-      if (bySeat != 0) {
-        return bySeat;
-      }
-      return a.compareTo(b);
-    });
-
-  final count = limit < ranked.length ? limit : ranked.length;
-  final selected = ranked.sublist(0, count);
-  if (!_sharesScore(snapshot, selected)) {
-    return selected;
-  }
-  selected.sort((a, b) {
+  return [...ids]..sort((a, b) {
+    final byScore = (snapshot.scores[b] ?? 0).compareTo(
+      snapshot.scores[a] ?? 0,
+    );
+    if (byScore != 0) {
+      return byScore;
+    }
     final bySeat = seat(a).compareTo(seat(b));
     if (bySeat != 0) {
       return bySeat;
     }
     return a.compareTo(b);
   });
-  return selected;
 }
 
-bool _sharesScore(MatchSnapshot snapshot, List<String> ids) {
-  final seen = <int>{};
-  for (final id in ids) {
-    final score = snapshot.scores[id] ?? 0;
-    if (!seen.add(score)) {
-      return true;
-    }
-  }
-  return false;
+/// Up to [limit] players for the Bubble round-win list.
+///
+/// Highest score first; tied scores keep this round's turn order. Turn order
+/// also decides who keeps the last place when more than [limit] players share
+/// that score.
+List<String> topScorerIds(MatchSnapshot snapshot, {int limit = 3}) {
+  final ranked = standingPlayerIds(snapshot);
+  final count = limit < ranked.length ? limit : ranked.length;
+  return ranked.sublist(0, count);
 }
 
 String formatRemaining(Duration duration) {

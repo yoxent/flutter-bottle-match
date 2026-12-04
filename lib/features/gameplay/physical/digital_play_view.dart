@@ -1,8 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../application/controllers/settings_controller.dart';
 import '../../../design_system/components/buttons/circle_icon_button.dart';
-import '../../../design_system/components/buttons/primary_button.dart';
 import '../../../design_system/components/game_page.dart';
 import '../../../design_system/layout/game_viewport.dart';
 import '../../../design_system/tokens/colors.dart';
@@ -96,7 +97,11 @@ class _DigitalPlayLayout extends StatefulWidget {
 }
 
 class _DigitalPlayLayoutState extends State<_DigitalPlayLayout> {
+  /// Hold after a miss reveal so the dial can sink in before handoff.
+  static const _missAutoAdvanceDelay = Duration(seconds: 1);
+
   var _revealDone = false;
+  Timer? _missAutoAdvanceTimer;
 
   @override
   void didUpdateWidget(covariant _DigitalPlayLayout oldWidget) {
@@ -112,7 +117,19 @@ class _DigitalPlayLayoutState extends State<_DigitalPlayLayout> {
     _syncRevealFlags();
   }
 
+  @override
+  void dispose() {
+    _cancelMissAutoAdvance();
+    super.dispose();
+  }
+
+  void _cancelMissAutoAdvance() {
+    _missAutoAdvanceTimer?.cancel();
+    _missAutoAdvanceTimer = null;
+  }
+
   void _syncRevealFlags() {
+    _cancelMissAutoAdvance();
     _revealDone = !widget.feedback;
   }
 
@@ -124,6 +141,18 @@ class _DigitalPlayLayoutState extends State<_DigitalPlayLayout> {
     if (widget.feedback && widget.solvedReveal) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !widget.feedback || !widget.solvedReveal) {
+          return;
+        }
+        widget.onDismiss();
+      });
+      return;
+    }
+    // Miss: keep 08b chrome, then auto-handoff after the sink-in delay.
+    if (widget.feedback) {
+      setState(() => _revealDone = true);
+      _cancelMissAutoAdvance();
+      _missAutoAdvanceTimer = Timer(_missAutoAdvanceDelay, () {
+        if (!mounted || !widget.feedback || widget.solvedReveal) {
           return;
         }
         widget.onDismiss();
@@ -153,10 +182,6 @@ class _DigitalPlayLayoutState extends State<_DigitalPlayLayout> {
       solvedReveal: widget.solvedReveal,
       revealing: widget.feedback && !_revealDone && !widget.reducedMotion,
     );
-    // Fail: NEXT PLAYER after reveal. Win: auto-advances; no Continue.
-    final showDismiss = widget.feedback && _revealDone && !widget.solvedReveal;
-    const dismissLabel = 'NEXT PLAYER';
-    const dismissKey = Key('next-player-feedback');
 
     final timerStyle = widget.holidayChrome
         ? _DigitalPlayChrome.subtitleStyle
@@ -250,15 +275,6 @@ class _DigitalPlayLayoutState extends State<_DigitalPlayLayout> {
                     ),
                   ],
                 ),
-                if (showDismiss) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  PrimaryButton(
-                    key: dismissKey,
-                    label: dismissLabel,
-                    semanticsLabel: dismissLabel,
-                    onPressed: widget.onDismiss,
-                  ),
-                ],
                 if (widget.error != null) ...[
                   const SizedBox(height: AppSpacing.sm),
                   Text(
@@ -286,20 +302,10 @@ class _DigitalBodyTopChrome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (timerLine != null) ...[
-          Text(timerLine!, textAlign: TextAlign.center, style: timerStyle),
-          const SizedBox(height: AppSpacing.xxs),
-        ],
-        const SizedBox(height: AppSpacing.xs),
-        Container(
-          height: 1,
-          color: AppColors.creamMuted.withValues(alpha: 0.45),
-        ),
-      ],
-    );
+    if (timerLine == null) {
+      return const SizedBox.shrink();
+    }
+    return Text(timerLine!, textAlign: TextAlign.center, style: timerStyle);
   }
 }
 

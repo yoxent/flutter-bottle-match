@@ -87,9 +87,7 @@ class _FigmaRoundWinViewState extends State<FigmaRoundWinView>
     final snapshot = widget.snapshot;
     final winnerId = latestWinnerId(snapshot);
     final winnerName = visibleName(snapshot.roster, winnerId);
-    final order = snapshot.roundOrder.isEmpty
-        ? [for (final player in snapshot.roster) player.id]
-        : snapshot.roundOrder;
+    final order = standingPlayerIds(snapshot);
 
     return SafeArea(
       top: false,

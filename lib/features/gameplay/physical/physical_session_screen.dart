@@ -28,7 +28,6 @@ import '../../../domain/models/player.dart';
 import '../../../domain/rules/bottle_round.dart';
 import '../../../domain/rules/goal_evaluation.dart';
 import '../../../domain/rules/phase_transition.dart';
-import '../../../domain/rules/player_names.dart';
 import 'digital_play_view.dart';
 import 'figma_celebration_card_view.dart';
 import 'figma_champion_view.dart';
@@ -1212,7 +1211,6 @@ class _MatchHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final names = visiblePlayerNames(snapshot.roster);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1229,11 +1227,13 @@ class _MatchHeader extends StatelessWidget {
             spacing: AppSpacing.xs,
             runSpacing: AppSpacing.xs,
             children: [
-              for (var index = 0; index < snapshot.roster.length; index++)
+              for (final id in standingPlayerIds(snapshot))
                 _ScoreChip(
-                  name: names[index],
-                  score: snapshot.scores[snapshot.roster[index].id] ?? 0,
-                  color: playerColorFor(index),
+                  name: visibleName(snapshot.roster, id),
+                  score: snapshot.scores[id] ?? 0,
+                  color: playerColorFor(
+                    _headerRosterIndex(snapshot, id),
+                  ),
                 ),
             ],
           ),
@@ -1241,6 +1241,11 @@ class _MatchHeader extends StatelessWidget {
       ],
     );
   }
+}
+
+int _headerRosterIndex(MatchSnapshot snapshot, String id) {
+  final index = snapshot.roster.indexWhere((player) => player.id == id);
+  return index < 0 ? 0 : index;
 }
 
 bool _showsScores(MatchPhase phase) {

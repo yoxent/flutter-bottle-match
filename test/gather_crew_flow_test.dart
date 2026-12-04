@@ -61,9 +61,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Gather your crew'), findsOneWidget);
-    expect(find.byKey(const Key('figma-nav-header')), findsOneWidget);
-    expect(find.byKey(const Key('figma-pearl-sweep')), findsOneWidget);
-    expect(find.byKey(const Key('nav-header-backdrop')), findsNothing);
+    expect(find.byKey(const Key('nav-header-backdrop')), findsOneWidget);
+    expect(find.byKey(const Key('nav-pearl-sweep')), findsOneWidget);
 
     final container = ProviderScope.containerOf(
       tester.element(find.byType(MaterialApp)),
@@ -73,8 +72,7 @@ void main() {
         .setBackgroundTheme(BackgroundTheme.bubble);
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('figma-nav-header')), findsNothing);
-    expect(find.byKey(const Key('figma-pearl-sweep')), findsNothing);
+    expect(find.byKey(const Key('nav-pearl-sweep')), findsNothing);
     expect(find.byKey(const Key('nav-header-backdrop')), findsOneWidget);
   });
 }

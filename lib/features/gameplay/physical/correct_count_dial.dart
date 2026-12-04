@@ -31,8 +31,8 @@ class _CorrectCountDialState extends State<CorrectCountDial> {
   static const _baseHeight = 138.0;
   static const _overlaySize = 128.0;
 
-  /// Channels and glints sit 3px below the dial center vs the base art.
-  static const _overlayDy = 3.0;
+  /// Channels and glints sit 3px above the dial center vs the base art.
+  static const _overlayDy = -3.0;
   static const _fadeDuration = Duration(milliseconds: 160);
   static const _stepDelay = Duration(milliseconds: 100);
 

@@ -91,34 +91,24 @@ class GamePage extends ConsumerWidget {
         );
     final holidayChrome = theme == BackgroundTheme.christmas;
     final showBackdrop = showHeaderArt && _hasHeader;
-    // Former Figma chrome now rides on Christmas. Legacy pearl/lights off.
-    final showFigmaChrome = holidayChrome && showNavDivider && showBackdrop;
-    final showChristmasPearl = false;
+    // Christmas keeps gather header.png + Pearl sweep.png under the header.
+    // Legacy Bubble pearl/lights stay off.
+    final showPearl = holidayChrome && showNavDivider && showBackdrop;
     final showLights = false;
 
     // Page stack, bottom → top:
     // bg (AppBackground) → body → header → pearl → lights → controls.
-    // Figma chrome follows UI template 643:16425 (no back). Gather (with back)
-    // keeps the same surface; title sits beside the back control.
+    // Header face + pearl use [NavHeaderBackdrop] / [NavPearlSweep], same
+    // tiling as gather and bleed. Title sits beside back when shown.
     // Controls sit on the header art at design padding (flush physical top).
     final controlsTop = _hasHeader ? controlsPaddingTop : AppSpacing.md;
     final controlsBottom = controlsTop + CircleIconButton.chromeSize;
-    final chromeHeight = showFigmaChrome
-        ? FigmaNavHeader.tileHeight
-        : (showBackdrop ? NavHeaderBackdrop.tileHeight : 0.0);
-    final pearlHeight = showFigmaChrome
-        ? FigmaPearlSweep.tileHeight
-        // ignore: dead_code
-        : (showChristmasPearl ? NavPearlSweep.tileHeight : 0.0);
-    final pearlTop = showFigmaChrome
-        ? FigmaNavHeader.pearlTop
-        : (pearlHeight > 0 ? chromeHeight - pearlHeight / 2 : 0.0);
+    final chromeHeight = showBackdrop ? NavHeaderBackdrop.tileHeight : 0.0;
+    final pearlHeight = showPearl ? NavPearlSweep.tileHeight : 0.0;
+    final pearlTop = pearlHeight > 0 ? chromeHeight - pearlHeight / 2 : 0.0;
     final pearlBottom = pearlHeight > 0 ? pearlTop + pearlHeight : 0.0;
-    final surfaceBottom = showFigmaChrome
-        ? FigmaNavHeader.surfaceHeight
-        : chromeHeight;
     final headerHeight = math.max(
-      math.max(math.max(chromeHeight, surfaceBottom), controlsBottom),
+      math.max(chromeHeight, controlsBottom),
       pearlBottom,
     );
 
@@ -195,15 +185,7 @@ class GamePage extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    if (showFigmaChrome)
-                      const Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        height: FigmaNavHeader.tileHeight,
-                        child: FigmaNavHeader(),
-                      )
-                    else if (showBackdrop)
+                    if (showBackdrop)
                       const Positioned(
                         top: 0,
                         left: 0,
@@ -211,16 +193,7 @@ class GamePage extends ConsumerWidget {
                         height: NavHeaderBackdrop.tileHeight,
                         child: NavHeaderBackdrop(),
                       ),
-                    if (showFigmaChrome)
-                      Positioned(
-                        top: pearlTop,
-                        left: 0,
-                        right: 0,
-                        height: FigmaPearlSweep.tileHeight,
-                        child: const FigmaPearlSweep(),
-                      )
-                    else if (showChristmasPearl)
-                      // ignore: dead_code
+                    if (showPearl)
                       Positioned(
                         top: pearlTop,
                         left: 0,

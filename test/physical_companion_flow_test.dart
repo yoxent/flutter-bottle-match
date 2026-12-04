@@ -160,7 +160,9 @@ void main() {
     expect(matches.active!.phase, MatchPhase.roundResult);
   });
 
-  testWidgets('check feedback dismiss waits for dial reveal', (tester) async {
+  testWidgets('check feedback auto-advances after dial reveal hold', (
+    tester,
+  ) async {
     final matches = MemoryMatchRepository();
     final settings = MemorySettingsRepository()
       ..value = const AppSettings(hideHowToPlay: true, reducedMotion: false);
@@ -180,23 +182,35 @@ void main() {
     final steps = correct.clamp(0, 10);
     final revealMs = steps == 0 ? 0 : steps * 160 + (steps - 1) * 100;
     await tester.pump(Duration(milliseconds: revealMs + 50));
-    await tester.pumpAndSettle();
+    await tester.pump(); // schedule miss auto-advance; do not drain the 1s hold
 
     expect(find.text('Checking...'), findsNothing);
-    expect(find.byKey(const Key('next-player-feedback')), findsOneWidget);
+    expect(find.byKey(const Key('next-player-feedback')), findsNothing);
+    expect(find.text('NEXT PLAYER'), findsNothing);
     expect(find.text("Check complete. Next player's turn."), findsOneWidget);
+    expect(find.byKey(const Key('check-arrangement')), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(); // handoff spotlight may loop; do not settle
+
+    expect(find.byKey(const Key('player-ready')), findsOneWidget);
+    expect(find.byKey(const Key('check-arrangement')), findsNothing);
   });
 
   testWidgets('pausing during check feedback shows the pause screen', (
     tester,
   ) async {
     final matches = MemoryMatchRepository();
-    await _pump(tester, matches);
+    final settings = MemorySettingsRepository()
+      ..value = const AppSettings(reducedMotion: true);
+    await _pump(tester, matches, settings: settings);
     await _startMatch(tester);
     await _tap(tester, 'begin-round');
 
     await tester.tap(find.byKey(const Key('check-arrangement')));
-    await tester.pumpAndSettle();
+    await tester.pump(); // reveal completes; 1s hold pending — do not settle
+
+    expect(find.text("Check complete. Next player's turn."), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('digital-play-pause')));
     await tester.pumpAndSettle();
@@ -210,7 +224,9 @@ void main() {
     tester,
   ) async {
     final matches = MemoryMatchRepository();
-    await _pump(tester, matches);
+    final settings = MemorySettingsRepository()
+      ..value = const AppSettings(reducedMotion: true);
+    await _pump(tester, matches, settings: settings);
     await _startMatch(tester);
     await _tap(tester, 'begin-round');
 
@@ -220,8 +236,8 @@ void main() {
     expect(find.text('PASS THE PHONE!'), findsNothing);
 
     await tester.tap(find.byKey(const Key('check-arrangement')));
-    await tester.pump();
-    await tester.pumpAndSettle();
+    await tester.pump(); // schedule reduced-motion reveal callback
+    await tester.pump(); // apply dial target + start 1s hold
 
     final board = matches.active!.board!;
     final correct = board.guesses.last.correct;
@@ -231,13 +247,14 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('correct-count-value'))).data,
       '$correct',
     );
-    expect(find.byKey(const Key('next-player-feedback')), findsOneWidget);
-    expect(find.text('NEXT PLAYER'), findsOneWidget);
+    expect(find.byKey(const Key('next-player-feedback')), findsNothing);
+    expect(find.text('NEXT PLAYER'), findsNothing);
     expect(find.byTooltip('Back'), findsNothing);
     expect(find.byTooltip('Pause'), findsOneWidget);
     expect(find.text('PASS THE PHONE!'), findsNothing);
 
-    await _tap(tester, 'next-player-feedback');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(); // reduced-motion handoff is static; still avoid settle
 
     final current = currentPlayerName(matches.active!);
     expect(find.text('NICE TRY!'), findsNothing);

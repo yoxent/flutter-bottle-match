@@ -18,17 +18,19 @@ void main() {
       scores: const {'maya': 4, 'leo': 3, 'sam': 2, 'nia': 1},
     );
 
+    expect(standingPlayerIds(match), ['maya', 'leo', 'sam', 'nia']);
     expect(topScorerIds(match), ['maya', 'leo', 'sam']);
   });
 
-  test('a tied top three is shown in turn order', () {
+  test('tied scores keep turn order under the higher scorer', () {
     final match = _match(
       roster: const [maya, leo, sam],
       roundOrder: const ['sam', 'leo', 'maya'],
       scores: const {'maya': 1, 'leo': 0, 'sam': 0},
     );
 
-    expect(topScorerIds(match), ['sam', 'leo', 'maya']);
+    expect(standingPlayerIds(match), ['maya', 'sam', 'leo']);
+    expect(topScorerIds(match), ['maya', 'sam', 'leo']);
   });
 
   test('a tie for the last place keeps the earlier turn', () {
@@ -38,7 +40,8 @@ void main() {
       scores: const {'maya': 4, 'leo': 2, 'sam': 2, 'nia': 2},
     );
 
-    expect(topScorerIds(match), ['nia', 'sam', 'maya']);
+    expect(standingPlayerIds(match), ['maya', 'nia', 'sam', 'leo']);
+    expect(topScorerIds(match), ['maya', 'nia', 'sam']);
   });
 
   test('a reversed win does not count toward the list', () {

@@ -79,7 +79,6 @@ class _BubblePassPhone extends StatelessWidget {
             ),
             child: Column(
               children: [
-                const _StageBodyTopHairline(),
                 const Spacer(flex: 1),
                 const _NewRoundAnnouncement(headline: 'PASS THE PHONE!'),
                 const Spacer(flex: 1),
@@ -784,7 +783,6 @@ class _StagePanel extends StatelessWidget {
             ),
             child: Column(
               children: [
-                const _StageBodyTopHairline(),
                 const Spacer(flex: 1),
                 _NewRoundAnnouncement(
                   headline: 'NEW ROUND!',
@@ -831,19 +829,6 @@ class _StagePanel extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Divider below GamePage header chrome on Bubble stage bodies.
-class _StageBodyTopHairline extends StatelessWidget {
-  const _StageBodyTopHairline();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 1,
-      color: AppColors.creamMuted.withValues(alpha: 0.45),
     );
   }
 }
