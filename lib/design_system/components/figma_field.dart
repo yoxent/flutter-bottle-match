@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../tokens/colors.dart';
 
-/// Figma-theme backdrop: full-window [bgAsset] over the deep purple fallthrough.
+/// Christmas backdrop: full-window [bgAsset] over the deep purple fallthrough.
 ///
-/// Same mount pattern as [ChristmasField].
+/// Same mount pattern as [ChristmasField]. Mounted for [BackgroundTheme.christmas].
 class FigmaField extends StatelessWidget {
   const FigmaField({super.key});
 
-  static const bgAsset = 'assets/images/figma/bg.png';
+  static const bgAsset = 'assets/images/UI/screen/bg-overlay.png';
 
   @override
   Widget build(BuildContext context) {
