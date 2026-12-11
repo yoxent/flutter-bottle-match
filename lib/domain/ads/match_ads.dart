@@ -1,6 +1,6 @@
 import '../models/match_phase.dart';
 
-/// Plays one interstitial when a match is completed.
+/// Plays one interstitial after the champion panel has been shown.
 abstract interface class MatchAds {
   Future<void> showMatchCompletedAd();
 }

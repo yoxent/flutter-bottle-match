@@ -65,6 +65,9 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
   var _settingsOpen = false;
   var _showRecap = false;
   var _showCelebrationCard = false;
+  Timer? _championshipAdTimer;
+  var _championshipAdPending = false;
+  static const _championshipAdDelay = Duration(seconds: 1);
 
   @override
   void initState() {
@@ -79,9 +82,44 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
   @override
   void dispose() {
     _ticker?.cancel();
+    _cancelChampionshipAd();
     _settingsMotion.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _scheduleChampionshipAdAfterPanel() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_championshipAdPending) {
+        return;
+      }
+      final phase = ref.read(matchSessionProvider).asData?.value?.phase;
+      if (phase != MatchPhase.championship) {
+        _cancelChampionshipAd();
+        return;
+      }
+      if (_guessFeedback || _championshipAdTimer != null) {
+        return;
+      }
+      _championshipAdTimer = Timer(_championshipAdDelay, () {
+        _championshipAdTimer = null;
+        if (!mounted || !_championshipAdPending) {
+          return;
+        }
+        final still = ref.read(matchSessionProvider).asData?.value?.phase;
+        _championshipAdPending = false;
+        if (still != MatchPhase.championship) {
+          return;
+        }
+        unawaited(ref.read(matchAdsProvider).showMatchCompletedAd());
+      });
+    });
+  }
+
+  void _cancelChampionshipAd() {
+    _championshipAdPending = false;
+    _championshipAdTimer?.cancel();
+    _championshipAdTimer = null;
   }
 
   bool get _reduceMotion {
@@ -133,9 +171,11 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
     ref.listen(matchSessionProvider, (previous, next) {
       _syncTicker(next.value);
       if (isMatchJustCompleted(previous?.value?.phase, next.value?.phase)) {
-        unawaited(ref.read(matchAdsProvider).showMatchCompletedAd());
+        _championshipAdPending = true;
+        _scheduleChampionshipAdAfterPanel();
       }
       if (next.value?.phase != MatchPhase.championship) {
+        _cancelChampionshipAd();
         if (_showRecap || _showCelebrationCard) {
           setState(() {
             _showRecap = false;
@@ -369,6 +409,9 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
       _guessFeedback = failHandoff || winReveal;
       _solvedReveal = winReveal;
     });
+    if (_championshipAdPending) {
+      _scheduleChampionshipAdAfterPanel();
+    }
   }
 
   void _dismissDigitalFeedback() {
@@ -376,6 +419,9 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
       _guessFeedback = false;
       _solvedReveal = false;
     });
+    if (_championshipAdPending) {
+      _scheduleChampionshipAdAfterPanel();
+    }
   }
 
   Future<void> _pauseFromDigitalPlay() async {
@@ -384,6 +430,9 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
         _guessFeedback = false;
         _solvedReveal = false;
       });
+      if (_championshipAdPending) {
+        _scheduleChampionshipAdAfterPanel();
+      }
     }
     await _run(() async {
       await ref.read(matchSessionProvider.notifier).pauseForInterruption();
@@ -1231,9 +1280,7 @@ class _MatchHeader extends StatelessWidget {
                 _ScoreChip(
                   name: visibleName(snapshot.roster, id),
                   score: snapshot.scores[id] ?? 0,
-                  color: playerColorFor(
-                    _headerRosterIndex(snapshot, id),
-                  ),
+                  color: playerColorFor(_headerRosterIndex(snapshot, id)),
                 ),
             ],
           ),
