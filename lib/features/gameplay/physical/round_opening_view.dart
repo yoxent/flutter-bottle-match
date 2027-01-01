@@ -32,12 +32,14 @@ class PassPhoneView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = ref
-        .watch(settingsControllerProvider)
-        .maybeWhen(
+    final theme = ref.watch(
+      settingsControllerProvider.select(
+        (settings) => settings.maybeWhen(
           data: (value) => value.backgroundTheme,
           orElse: () => BackgroundTheme.christmas,
-        );
+        ),
+      ),
+    );
     if (theme == BackgroundTheme.christmas) {
       return _FigmaPassPhone(
         snapshot: snapshot,
@@ -246,9 +248,14 @@ class _FigmaPassPhoneState extends ConsumerState<_FigmaPassPhone>
   Widget build(BuildContext context) {
     final snapshot = widget.snapshot;
     final name = currentPlayerName(snapshot);
-    final reducedMotion = ref
-        .watch(settingsControllerProvider)
-        .maybeWhen(data: (value) => value.reducedMotion, orElse: () => true);
+    final reducedMotion = ref.watch(
+      settingsControllerProvider.select(
+        (settings) => settings.maybeWhen(
+          data: (value) => value.reducedMotion,
+          orElse: () => true,
+        ),
+      ),
+    );
     return SafeArea(
       top: false,
       child: Align(
@@ -481,12 +488,14 @@ class RoundOpeningView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = ref
-        .watch(settingsControllerProvider)
-        .maybeWhen(
+    final theme = ref.watch(
+      settingsControllerProvider.select(
+        (settings) => settings.maybeWhen(
           data: (value) => value.backgroundTheme,
           orElse: () => BackgroundTheme.christmas,
-        );
+        ),
+      ),
+    );
     if (theme == BackgroundTheme.christmas) {
       return _FigmaRoundOpening(
         key: const Key('turn-order-preview'),

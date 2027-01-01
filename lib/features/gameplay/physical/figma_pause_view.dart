@@ -123,7 +123,9 @@ class _FigmaPauseViewState extends ConsumerState<FigmaPauseView> {
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: GameViewport.maxWidth),
+              constraints: const BoxConstraints(
+                maxWidth: GameViewport.maxWidth,
+              ),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.lg,
@@ -254,16 +256,14 @@ class _FigmaPauseViewState extends ConsumerState<FigmaPauseView> {
                                           ),
                                           Expanded(
                                             child: Align(
-                                              alignment:
-                                                  Alignment.centerRight,
+                                              alignment: Alignment.centerRight,
                                               child: widget.canSkipTurn
                                                   ? _LinkLabel(
                                                       key: const Key(
                                                         'pause-skip-turn',
                                                       ),
                                                       label: 'Skip turn',
-                                                      onTap:
-                                                          widget.onSkipTurn,
+                                                      onTap: widget.onSkipTurn,
                                                     )
                                                   : Opacity(
                                                       opacity: 0.45,
@@ -303,8 +303,7 @@ class _FigmaPauseViewState extends ConsumerState<FigmaPauseView> {
                         child: Center(
                           child: GestureDetector(
                             key: const Key('end-match'),
-                            onTap: () =>
-                                setState(() => _confirmingEnd = true),
+                            onTap: () => setState(() => _confirmingEnd = true),
                             behavior: HitTestBehavior.opaque,
                             child: const Text(
                               'End match',
@@ -351,8 +350,7 @@ class _EndMatchConfirmDialog extends StatelessWidget {
     required this.onConfirm,
   });
 
-  static const _panelAsset =
-      'assets/images/UI/screen/panels/panel-confirm.png';
+  static const _panelAsset = 'assets/images/UI/screen/panels/panel-confirm.png';
   static const _buttonAsset = 'assets/images/UI/buttons/confirm-button.png';
 
   static const _imageWidth = 386.0;
@@ -535,11 +533,7 @@ class _ConfirmButton extends ConsumerWidget {
       child: buttonTap(
         ref,
         onPressed: onPressed,
-        child: PressMotion(
-          onPressed: onPressed,
-          extent: height,
-          child: face,
-        ),
+        child: PressMotion(onPressed: onPressed, extent: height, child: face),
       ),
     );
   }

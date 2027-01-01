@@ -53,4 +53,19 @@ void main() {
       expect(repository.value.backgroundTheme, BackgroundTheme.bubble);
     },
   );
+
+  test('a saved sound-off switch becomes master volume 0', () async {
+    final repository = MemorySettingsRepository()
+      ..value = const AppSettings(soundEnabled: false, masterVolume: 80);
+    final container = ProviderContainer(
+      overrides: [settingsRepositoryProvider.overrideWithValue(repository)],
+    );
+    addTearDown(container.dispose);
+
+    final loaded = await container.read(settingsControllerProvider.future);
+    expect(loaded.soundEnabled, isTrue);
+    expect(loaded.masterVolume, 0);
+    expect(repository.value.soundEnabled, isTrue);
+    expect(repository.value.masterVolume, 0);
+  });
 }

@@ -83,12 +83,14 @@ class GamePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = ref
-        .watch(settingsControllerProvider)
-        .maybeWhen(
+    final theme = ref.watch(
+      settingsControllerProvider.select(
+        (settings) => settings.maybeWhen(
           data: (value) => value.backgroundTheme,
           orElse: () => BackgroundTheme.christmas,
-        );
+        ),
+      ),
+    );
     final holidayChrome = theme == BackgroundTheme.christmas;
     final showBackdrop = showHeaderArt && _hasHeader;
     // Christmas keeps gather header.png + Pearl sweep.png under the header.

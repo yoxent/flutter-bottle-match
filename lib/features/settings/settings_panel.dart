@@ -20,10 +20,6 @@ import '../../domain/models/background_theme.dart';
 /// Flip to true to show Background theme in settings. Kept for holiday/off-season.
 const kShowBackgroundThemeSelector = false;
 
-/// Flip to true to show Master / Music / Effects sliders. Hidden while Figma
-/// settings has no volume UI.
-const kShowVolumeSliders = false;
-
 /// Flip to true to show the session cartridge (How to play / Skip turn).
 const kShowHowToPlayPanel = true;
 
@@ -46,24 +42,25 @@ class SettingsPanel extends ConsumerStatefulWidget {
 class _SettingsPanelState extends ConsumerState<SettingsPanel> {
   String? _error;
 
-  static const _preferencesAsset =
-      'assets/images/figma/settings-cartridge-preferences.png';
   static const _sessionAsset = PanelSmall.asset;
   static const _closeIconAsset = 'assets/images/figma/icon-close-lilac.png';
-
-  /// Preferences PNG includes shadow bleed to 378.
-  static const _preferencesImageWidth = 378.0;
-  static const _preferencesImageHeight = 177.0;
+  static const _preferencesAsset = 'assets/images/figma/panel-timer.png';
 
   /// Session uses `panel-small.png` (378×112 with blur around 342×84 face).
   static const _sessionImageWidth = PanelSmall.imageWidth;
   static const _sessionImageHeight = PanelSmall.imageHeight;
-  static const _bleedX = (_preferencesImageWidth - 342.0) / 2;
-  static const _bleedTop = 4.0;
-  static const _bleedBottom = 27.0;
   static const _sessionBleedX = PanelSmall.bleedX;
   static const _sessionBleedTop = PanelSmall.bleedTop;
   static const _sessionBleedBottom = PanelSmall.bleedBottom;
+
+  /// Preferences use `panel-timer.png` (378×147 with blur around 342×116 face).
+  static const _preferencesImageWidth = 378.0;
+  static const _preferencesImageHeight = 147.0;
+  static const _preferencesBleedX =
+      (_preferencesImageWidth - PanelSmall.faceWidth) / 2;
+  static const _preferencesBleedTop = 4.0;
+  static const _preferencesBleedBottom =
+      _preferencesImageHeight - 116.0 - _preferencesBleedTop;
   static const _cartridgeGap = 16.0;
 
   @override
@@ -102,10 +99,10 @@ class _SettingsPanelState extends ConsumerState<SettingsPanel> {
                 type: MaterialType.transparency,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
-                    maxWidth: _preferencesImageWidth,
+                    maxWidth: _sessionImageWidth,
                   ),
                   child: SingleChildScrollView(
-                    // Preferences cartridge is 378 wide (shadow bleed); no
+                    // Panel images are 378 wide (shadow bleed); no
                     // horizontal inset or the face content wraps/overflows.
                     padding: const EdgeInsets.symmetric(
                       vertical: AppSpacing.xl,
@@ -113,47 +110,100 @@ class _SettingsPanelState extends ConsumerState<SettingsPanel> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _Cartridge(
-                          asset: _preferencesAsset,
-                          imageWidth: _preferencesImageWidth,
-                          imageHeight: _preferencesImageHeight,
-                          // Figma pad 16/28/21/28 + export bleed.
-                          contentPadding: const EdgeInsets.fromLTRB(
-                            _bleedX + 28,
-                            _bleedTop + 16,
-                            _bleedX + 28,
-                            _bleedBottom + 21,
-                          ),
+                        _VolumeCartridge(
                           child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              _ToggleRow(
+                              VolumeSlider(
+                                id: 'master',
+                                label: 'Master volume',
+                                percent: value.masterVolume,
+                                onChanged: (percent) => _save(
+                                  () => ref
+                                      .read(settingsControllerProvider.notifier)
+                                      .setMasterVolume(percent),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              VolumeSlider(
+                                id: 'music',
+                                label: 'Background music',
+                                percent: value.bgmVolume,
+                                onChanged: (percent) => _save(
+                                  () => ref
+                                      .read(settingsControllerProvider.notifier)
+                                      .setBgmVolume(percent),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              VolumeSlider(
+                                id: 'effects',
                                 label: 'Sound effects',
-                                value: value.soundEnabled,
-                                onChanged: (enabled) => _save(
+                                percent: value.sfxVolume,
+                                onChanged: (percent) => _save(
                                   () => ref
                                       .read(settingsControllerProvider.notifier)
-                                      .setSoundEnabled(enabled),
+                                      .setSfxVolume(percent),
                                 ),
                               ),
-                              const SizedBox(height: 6),
-                              _ToggleRow(
-                                label: 'Haptics',
-                                value: value.hapticsEnabled,
-                                onChanged: (enabled) => _save(
-                                  () => ref
-                                      .read(settingsControllerProvider.notifier)
-                                      .setHapticsEnabled(enabled),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: _cartridgeGap),
+                        SizedBox(
+                          width: _preferencesImageWidth,
+                          height: _preferencesImageHeight,
+                          child: Stack(
+                            children: [
+                              IgnorePointer(
+                                child: Image.asset(
+                                  _preferencesAsset,
+                                  width: _preferencesImageWidth,
+                                  height: _preferencesImageHeight,
+                                  filterQuality: FilterQuality.high,
+                                  excludeFromSemantics: true,
                                 ),
                               ),
-                              const SizedBox(height: 6),
-                              _ToggleRow(
-                                label: 'Reduced motion',
-                                value: value.reducedMotion,
-                                onChanged: (enabled) => _save(
-                                  () => ref
-                                      .read(settingsControllerProvider.notifier)
-                                      .setReducedMotion(enabled),
+                              Positioned.fill(
+                                child: Padding(
+                                  // Face pad 16/28/16/28 + panel-timer blur bleed.
+                                  padding: const EdgeInsets.fromLTRB(
+                                    _preferencesBleedX + 28,
+                                    _preferencesBleedTop + 16,
+                                    _preferencesBleedX + 28,
+                                    _preferencesBleedBottom + 16,
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      _ToggleRow(
+                                        label: 'Haptics',
+                                        value: value.hapticsEnabled,
+                                        onChanged: (enabled) => _save(
+                                          () => ref
+                                              .read(
+                                                settingsControllerProvider
+                                                    .notifier,
+                                              )
+                                              .setHapticsEnabled(enabled),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      _ToggleRow(
+                                        label: 'Reduced motion',
+                                        value: value.reducedMotion,
+                                        onChanged: (enabled) => _save(
+                                          () => ref
+                                              .read(
+                                                settingsControllerProvider
+                                                    .notifier,
+                                              )
+                                              .setReducedMotion(enabled),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ],
@@ -208,41 +258,6 @@ class _SettingsPanelState extends ConsumerState<SettingsPanel> {
                                   ),
                                 ),
                               ],
-                            ),
-                          ),
-                        ],
-                        if (kShowVolumeSliders) ...[
-                          const SizedBox(height: _cartridgeGap),
-                          VolumeSlider(
-                            id: 'master',
-                            label: 'Master',
-                            percent: value.masterVolume,
-                            onChanged: (percent) => _save(
-                              () => ref
-                                  .read(settingsControllerProvider.notifier)
-                                  .setMasterVolume(percent),
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          VolumeSlider(
-                            id: 'music',
-                            label: 'Music',
-                            percent: value.bgmVolume,
-                            onChanged: (percent) => _save(
-                              () => ref
-                                  .read(settingsControllerProvider.notifier)
-                                  .setBgmVolume(percent),
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          VolumeSlider(
-                            id: 'effects',
-                            label: 'Effects',
-                            percent: value.sfxVolume,
-                            onChanged: (percent) => _save(
-                              () => ref
-                                  .read(settingsControllerProvider.notifier)
-                                  .setSfxVolume(percent),
                             ),
                           ),
                         ],
@@ -331,6 +346,49 @@ class _SettingsPanelState extends ConsumerState<SettingsPanel> {
           setState(() => _error = 'Could not save that setting.');
         }
       }),
+    );
+  }
+}
+
+class _VolumeCartridge extends StatelessWidget {
+  const _VolumeCartridge({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: PanelRecap.imageWidth,
+      height: PanelRecap.imageHeight,
+      child: Stack(
+        children: [
+          IgnorePointer(
+            child: Image.asset(
+              PanelRecap.asset,
+              width: PanelRecap.imageWidth,
+              height: PanelRecap.imageHeight,
+              filterQuality: FilterQuality.high,
+              excludeFromSemantics: true,
+            ),
+          ),
+          Positioned.fill(
+            child: Padding(
+              // Face pad 0/20/0/20 + panel-recap blur bleed.
+              padding: const EdgeInsets.fromLTRB(
+                PanelRecap.bleedX + 20,
+                PanelRecap.bleedTop,
+                PanelRecap.bleedX + 20,
+                PanelRecap.bleedBottom,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [child],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

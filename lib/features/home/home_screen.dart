@@ -82,14 +82,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   Widget build(BuildContext context) {
     final saved = ref.watch(savedMatchProvider);
-    final settings = ref.watch(settingsControllerProvider);
-    final theme = settings.maybeWhen(
-      data: (value) => value.backgroundTheme,
-      orElse: () => BackgroundTheme.christmas,
+    final theme = ref.watch(
+      settingsControllerProvider.select(
+        (settings) => settings.maybeWhen(
+          data: (value) => value.backgroundTheme,
+          orElse: () => BackgroundTheme.christmas,
+        ),
+      ),
     );
-    final reducedMotion = settings.maybeWhen(
-      data: (value) => value.reducedMotion,
-      orElse: () => true,
+    final reducedMotion = ref.watch(
+      settingsControllerProvider.select(
+        (settings) => settings.maybeWhen(
+          data: (value) => value.reducedMotion,
+          orElse: () => true,
+        ),
+      ),
     );
 
     return PopScope(

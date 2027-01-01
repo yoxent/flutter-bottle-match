@@ -45,12 +45,14 @@ class DigitalPlayView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = ref
-        .watch(settingsControllerProvider)
-        .maybeWhen(
+    final theme = ref.watch(
+      settingsControllerProvider.select(
+        (settings) => settings.maybeWhen(
           data: (value) => value.backgroundTheme,
           orElse: () => BackgroundTheme.christmas,
-        );
+        ),
+      ),
+    );
     final shared = _DigitalPlayLayout(
       snapshot: snapshot,
       feedback: feedback,

@@ -192,12 +192,14 @@ class _PhysicalSessionScreenState extends ConsumerState<PhysicalSessionScreen>
     final opening = snapshot?.phase == MatchPhase.roundIntroduction;
     final digitalPlay = swapping || _guessFeedback;
     final passStage = gating && !_guessFeedback;
-    final theme = ref
-        .watch(settingsControllerProvider)
-        .maybeWhen(
+    final theme = ref.watch(
+      settingsControllerProvider.select(
+        (settings) => settings.maybeWhen(
           data: (value) => value.backgroundTheme,
           orElse: () => BackgroundTheme.christmas,
-        );
+        ),
+      ),
+    );
     final figmaRoundWin = showsFigmaRoundWin(snapshot, theme);
     final figmaChampion = showsFigmaChampion(snapshot, theme);
     final figmaPause = showsFigmaPause(snapshot, theme);
@@ -556,9 +558,14 @@ class _SessionBody extends ConsumerWidget {
         onBegin: () => onRun(notifier.beginRound),
       );
     }
-    final reducedMotion = ref
-        .watch(settingsControllerProvider)
-        .maybeWhen(data: (value) => value.reducedMotion, orElse: () => true);
+    final reducedMotion = ref.watch(
+      settingsControllerProvider.select(
+        (settings) => settings.maybeWhen(
+          data: (value) => value.reducedMotion,
+          orElse: () => true,
+        ),
+      ),
+    );
     final goal = evaluateMatchGoal(
       rule: snapshot.settings.winRule,
       target: snapshot.settings.targetRoundWins,
@@ -594,12 +601,14 @@ class _SessionBody extends ConsumerWidget {
         onReady: () => onRun(notifier.markReady),
       );
     }
-    final theme = ref
-        .watch(settingsControllerProvider)
-        .maybeWhen(
+    final theme = ref.watch(
+      settingsControllerProvider.select(
+        (settings) => settings.maybeWhen(
           data: (value) => value.backgroundTheme,
           orElse: () => BackgroundTheme.christmas,
-        );
+        ),
+      ),
+    );
     if (showsFigmaRoundWin(snapshot, theme)) {
       return FigmaRoundWinView(
         snapshot: snapshot,

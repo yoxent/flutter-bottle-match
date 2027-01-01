@@ -16,6 +16,22 @@ abstract final class PanelSmall {
   static const bleedBottom = imageHeight - faceHeight - bleedTop;
 }
 
+/// Settings volume cartridge: `panel-recap.png` face + blur bleed.
+abstract final class PanelRecap {
+  static const asset = 'assets/images/UI/screen/panels/panel-recap.png';
+
+  /// Face size (blur excluded).
+  static const faceWidth = 342.0;
+  static const faceHeight = 190.0;
+
+  /// Intrinsic PNG including blur (378×221).
+  static const imageWidth = 378.0;
+  static const imageHeight = 221.0;
+  static const bleedX = (imageWidth - faceWidth) / 2;
+  static const bleedTop = 4.0;
+  static const bleedBottom = imageHeight - faceHeight - bleedTop;
+}
+
 /// Round-wins chip: `panel-score.png` face + side blur bleed (Figma 106×64).
 abstract final class PanelScore {
   static const asset = 'assets/images/UI/screen/panels/panel-score.png';

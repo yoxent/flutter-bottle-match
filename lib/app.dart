@@ -17,14 +17,21 @@ class ColorfulBottleMatchApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     ref.watch(gameAudioProvider);
-    final settings = ref.watch(settingsControllerProvider);
-    final reducedMotion = settings.maybeWhen(
-      data: (value) => value.reducedMotion,
-      orElse: () => true,
+    final reducedMotion = ref.watch(
+      settingsControllerProvider.select(
+        (settings) => settings.maybeWhen(
+          data: (value) => value.reducedMotion,
+          orElse: () => true,
+        ),
+      ),
     );
-    final backgroundTheme = settings.maybeWhen(
-      data: (value) => value.backgroundTheme,
-      orElse: () => BackgroundTheme.christmas,
+    final backgroundTheme = ref.watch(
+      settingsControllerProvider.select(
+        (settings) => settings.maybeWhen(
+          data: (value) => value.backgroundTheme,
+          orElse: () => BackgroundTheme.christmas,
+        ),
+      ),
     );
     return MaterialApp.router(
       title: AppInfo.name,

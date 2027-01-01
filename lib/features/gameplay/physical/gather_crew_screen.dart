@@ -78,12 +78,14 @@ class _GatherCrewScreenState extends ConsumerState<GatherCrewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = ref
-        .watch(settingsControllerProvider)
-        .maybeWhen(
+    final theme = ref.watch(
+      settingsControllerProvider.select(
+        (settings) => settings.maybeWhen(
           data: (value) => value.backgroundTheme,
           orElse: () => BackgroundTheme.christmas,
-        );
+        ),
+      ),
+    );
     final holidayChrome = theme == BackgroundTheme.christmas;
 
     return GamePage(

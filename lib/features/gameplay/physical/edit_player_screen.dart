@@ -76,12 +76,14 @@ class _EditPlayerScreenState extends ConsumerState<EditPlayerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = ref
-        .watch(settingsControllerProvider)
-        .maybeWhen(
+    final theme = ref.watch(
+      settingsControllerProvider.select(
+        (settings) => settings.maybeWhen(
           data: (value) => value.backgroundTheme,
           orElse: () => BackgroundTheme.christmas,
-        );
+        ),
+      ),
+    );
     final holidayChrome = theme == BackgroundTheme.christmas;
     final seat = widget.index + 1;
     final face = playerFaceFor(_avatarIndex);

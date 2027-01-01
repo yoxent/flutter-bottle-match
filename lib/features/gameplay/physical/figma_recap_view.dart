@@ -274,9 +274,7 @@ class _StandingRow extends StatelessWidget {
           SizedBox(
             width: 40,
             height: 40,
-            child: ClipOval(
-              child: PlayerFaceImage(face: face, size: 40),
-            ),
+            child: ClipOval(child: PlayerFaceImage(face: face, size: 40)),
           ),
           const SizedBox(width: 12),
           Expanded(

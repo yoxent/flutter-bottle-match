@@ -23,6 +23,7 @@ class CircleIconButton extends ConsumerWidget {
     this.iconColor = AppColors.cream,
     this.size = AppTouch.minimum,
     this.scale = 1,
+    this.enforceMinHit = true,
     super.key,
   }) : assert(
          icon != null || iconAsset != null,
@@ -73,14 +74,19 @@ class CircleIconButton extends ConsumerWidget {
   final double size;
 
   /// Multiplier for chrome and known glyph pixel sizes. Hit area still
-  /// respects [size] and [AppTouch.minimum].
+  /// respects [size] and [AppTouch.minimum] unless [enforceMinHit] is false.
   final double scale;
+
+  /// When false, hit area follows [size] and scaled chrome only.
+  final bool enforceMinHit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final enabled = onPressed != null;
     final chrome = CircleIconButton.chromeSize * scale;
-    final hit = math.max(size, math.max(chrome, AppTouch.minimum));
+    final hit = enforceMinHit
+        ? math.max(size, math.max(chrome, AppTouch.minimum))
+        : math.max(size, chrome);
     final Widget glyph;
     if (iconAsset != null) {
       final sized = _glyphSize(iconAsset!);

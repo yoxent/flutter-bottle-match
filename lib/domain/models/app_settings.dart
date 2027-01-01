@@ -37,6 +37,15 @@ class AppSettings {
     return (clamped / volumeStep).round() * volumeStep;
   }
 
+  /// Old installs stored a Sound effects switch that muted music too.
+  /// A saved off switch becomes Master 0 so mute survives without that switch.
+  AppSettings migrateLegacyMute() {
+    if (soundEnabled) {
+      return this;
+    }
+    return copyWith(soundEnabled: true, masterVolume: 0);
+  }
+
   AppSettings copyWith({
     bool? soundEnabled,
     bool? hapticsEnabled,

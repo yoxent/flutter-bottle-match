@@ -70,7 +70,7 @@ void main() {
 
       await container
           .read(settingsControllerProvider.notifier)
-          .setSoundEnabled(true);
+          .setMasterVolume(70);
       await audio.idle;
       expect(output.starts, isEmpty);
 

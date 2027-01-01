@@ -101,7 +101,7 @@ void main() {
     expect(find.textContaining('not reshuffled'), findsNothing);
   });
 
-  testWidgets('settings hides volume sliders while flag is off', (
+  testWidgets('settings shows master, music, and effects sliders', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(800, 1200);
@@ -114,10 +114,31 @@ void main() {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Master volume'), findsOneWidget);
+    expect(find.text('Background music'), findsOneWidget);
     expect(find.text('Sound effects'), findsOneWidget);
-    expect(find.text('70%'), findsNothing);
-    expect(find.byTooltip('Increase Music volume'), findsNothing);
-    expect(settings.value.bgmVolume, 70);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName ==
+                'assets/images/UI/screen/panels/panel-recap.png',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('70%'), findsNWidgets(3));
+    expect(find.byType(Switch), findsNothing);
+
+    await tester.ensureVisible(find.byTooltip('Increase Master volume'));
+    await tester.tap(find.byTooltip('Increase Master volume'));
+    await tester.pumpAndSettle();
+    expect(settings.value.masterVolume, 75);
+
+    await tester.ensureVisible(find.byTooltip('Decrease Background music'));
+    await tester.tap(find.byTooltip('Decrease Background music'));
+    await tester.pumpAndSettle();
+    expect(settings.value.bgmVolume, 65);
   });
 }
 

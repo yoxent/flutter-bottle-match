@@ -700,4 +700,3 @@ abstract final class _ChampionText {
     color: AppColors.figmaCaption,
   );
 }
-
