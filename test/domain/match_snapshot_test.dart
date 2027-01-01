@@ -1,8 +1,10 @@
 import 'package:flutter_bottle_match/data/serialization/snapshot_codec.dart';
 import 'package:flutter_bottle_match/domain/errors/app_failure.dart';
 import 'package:flutter_bottle_match/domain/models/bottle_board.dart';
+import 'package:flutter_bottle_match/domain/models/configuration.dart';
 import 'package:flutter_bottle_match/domain/models/match_phase.dart';
 import 'package:flutter_bottle_match/domain/models/match_snapshot.dart';
+import 'package:flutter_bottle_match/domain/rules/match_constraints.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/match_fixtures.dart';
@@ -69,5 +71,30 @@ void main() {
     ).replaceFirst('"phase":"activeTurn"', '"phase":"paused"');
 
     expect(() => SnapshotCodec.decode(raw), throwsFormatException);
+  });
+
+  test('oversized bottleCount clamps and drops a mismatched board', () {
+    final target = List<int>.generate(15, (index) => index);
+    final saved = sampleMatch(phase: MatchPhase.activeTurn).copyWith(
+      schemaVersion: MatchSnapshot.boardSchemaVersion,
+      settings: const MatchSettings(
+        bottleCount: 15,
+        physicalEquipmentConfirmed: true,
+      ),
+      board: BottleBoard(
+        target: target,
+        committed: target,
+        pending: target,
+        opening: target,
+      ),
+      replaceBoard: true,
+    );
+
+    final restored = SnapshotCodec.decode(SnapshotCodec.encode(saved));
+
+    expect(restored.settings.bottleCount, MatchConstraints.maxBottles);
+    expect(restored.board, isNull);
+    expect(restored.phase, MatchPhase.roundIntroduction);
+    expect(restored.resumePhase, isNull);
   });
 }

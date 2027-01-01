@@ -1,27 +1,58 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 
-import '../../application/audio/button_press.dart';
+import '../../application/controllers/settings_controller.dart';
+import '../../domain/models/background_theme.dart';
 import '../tokens/colors.dart';
 import '../tokens/spacing.dart';
+import '../tokens/typography.dart';
 import '../layout/game_viewport.dart';
 import 'action_footer.dart';
+import 'buttons/circle_icon_button.dart';
+import 'figma_nav_header.dart';
+import 'hero_dangling_lights.dart';
+import 'nav_header_backdrop.dart';
+import 'nav_pearl_sweep.dart';
 
+/// Shared page chrome for Bottle Match.
+///
+/// Fullscreen uses immersive sticky system UI with the header flush to the
+/// physical top (no status-bar inset on art or controls). Bleed bodies pad
+/// content with [bleedContentTop] so it clears the pearl band.
 class GamePage extends ConsumerWidget {
   const GamePage({
     required this.body,
     this.title,
+    this.subtitle,
+    this.header,
     this.showBack = false,
     this.onBack,
     this.actions = const [],
     this.footer,
     this.bleed = false,
+    this.showHeaderArt = true,
+    this.showNavDivider = true,
+    this.showDanglingLights = false,
+    this.reducedMotion = true,
     super.key,
   });
 
+  /// Pearl strip bottom under bleed chrome (`NavHeaderBackdrop` + half pearl).
+  ///
+  /// Bleed match-flow bodies use this as top padding instead of status-bar
+  /// inset so content stays clear of the absolute header under immersive mode.
+  static const double bleedContentTop =
+      NavHeaderBackdrop.tileHeight + NavPearlSweep.tileHeight / 2;
+
+  /// Figma control row top inset inside the 108px header band (`117:3452`).
+  static const double controlsPaddingTop = FigmaNavHeader.controlsPaddingTop;
+
   final String? title;
+  final String? subtitle;
+  final Widget? header;
   final Widget body;
   final bool showBack;
   final VoidCallback? onBack;
@@ -31,61 +62,330 @@ class GamePage extends ConsumerWidget {
   /// Lets [body] paint the whole screen, including behind the system bars.
   final bool bleed;
 
+  /// Draws [NavHeaderBackdrop]. Off on surfaces that only need controls.
+  final bool showHeaderArt;
+
+  /// Christmas pearl strip over the header bottom edge. Off when unused.
+  final bool showNavDivider;
+
+  /// Fairy-light strands (line / lights / glow / ornaments) above the header.
+  final bool showDanglingLights;
+
+  /// When true, ornament shine stays still.
+  final bool reducedMotion;
+
+  bool get _hasHeader =>
+      showBack ||
+      title != null ||
+      subtitle != null ||
+      actions.isNotEmpty ||
+      header != null;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = ref.watch(
+      settingsControllerProvider.select(
+        (settings) => settings.maybeWhen(
+          data: (value) => value.backgroundTheme,
+          orElse: () => BackgroundTheme.christmas,
+        ),
+      ),
+    );
+    final holidayChrome = theme == BackgroundTheme.christmas;
+    final showBackdrop = showHeaderArt && _hasHeader;
+    // Christmas keeps gather header.png + Pearl sweep.png under the header.
+    // Legacy Bubble pearl/lights stay off.
+    final showPearl = holidayChrome && showNavDivider && showBackdrop;
+    final showLights = false;
+
+    // Page stack, bottom → top:
+    // bg (AppBackground) → body → header → pearl → lights → controls.
+    // Header face + pearl use [NavHeaderBackdrop] / [NavPearlSweep], same
+    // tiling as gather and bleed. Title sits beside back when shown.
+    // Controls sit on the header art at design padding (flush physical top).
+    final controlsTop = _hasHeader ? controlsPaddingTop : AppSpacing.md;
+    final controlsBottom = controlsTop + CircleIconButton.chromeSize;
+    final chromeHeight = showBackdrop ? NavHeaderBackdrop.tileHeight : 0.0;
+    final pearlHeight = showPearl ? NavPearlSweep.tileHeight : 0.0;
+    final pearlTop = pearlHeight > 0 ? chromeHeight - pearlHeight / 2 : 0.0;
+    final pearlBottom = pearlHeight > 0 ? pearlTop + pearlHeight : 0.0;
+    final headerHeight = math.max(
+      math.max(chromeHeight, controlsBottom),
+      pearlBottom,
+    );
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        body: bleed
-            ? body
-            : GameViewport(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+        // Transparent Material so the whole page owns taps (décor under the
+        // route cannot steal them through empty scaffold gaps).
+        body: Material(
+          type: MaterialType.transparency,
+          child: bleed
+              ? Stack(
+                  fit: StackFit.expand,
+                  clipBehavior: Clip.none,
                   children: [
-                    if (showBack || title != null || actions.isNotEmpty)
-                      Row(
-                        children: [
-                          if (showBack)
-                            buttonTap(
-                              ref,
-                              onPressed:
-                                  onBack ?? () => Navigator.maybePop(context),
-                              child: IconButton(
-                                tooltip: 'Back',
-                                onPressed:
-                                    onBack ?? () => Navigator.maybePop(context),
-                                icon: const Icon(FLucideIcons.arrowLeft),
-                                color: AppColors.cream,
-                                constraints: const BoxConstraints(
-                                  minWidth: AppTouch.minimum,
-                                  minHeight: AppTouch.minimum,
-                                ),
+                    const Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: NavHeaderBackdrop.tileHeight,
+                      child: NavHeaderBackdrop(),
+                    ),
+                    Positioned(
+                      top:
+                          NavHeaderBackdrop.tileHeight -
+                          NavPearlSweep.tileHeight / 2,
+                      left: 0,
+                      right: 0,
+                      height: NavPearlSweep.tileHeight,
+                      child: const NavPearlSweep(),
+                    ),
+                    body,
+                    if (_hasHeader)
+                      _GamePageHeaderOverlay(
+                        header: header,
+                        title: title,
+                        subtitle: subtitle,
+                        showBack: showBack,
+                        onBack: onBack,
+                        actions: actions,
+                      ),
+                  ],
+                )
+              : Stack(
+                  fit: StackFit.expand,
+                  clipBehavior: Clip.none,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_hasHeader) SizedBox(height: headerHeight),
+                        Expanded(
+                          child: SafeArea(
+                            top: !_hasHeader,
+                            child: _ViewportColumn(
+                              expand: true,
+                              padding: EdgeInsets.fromLTRB(
+                                AppSpacing.lg,
+                                _hasHeader ? 0 : AppSpacing.md,
+                                AppSpacing.lg,
+                                AppSpacing.md,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(child: body),
+                                  if (footer != null)
+                                    ActionFooter(child: footer!),
+                                ],
                               ),
                             ),
-                          if (title != null)
-                            Expanded(
-                              child: Text(
-                                title!,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(
-                                  context,
-                                ).textTheme.headlineSmall,
-                              ),
-                            )
-                          else
-                            const Spacer(),
-                          ...actions,
-                        ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (showBackdrop)
+                      const Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        height: NavHeaderBackdrop.tileHeight,
+                        child: NavHeaderBackdrop(),
                       ),
-                    const SizedBox(height: AppSpacing.md),
-                    Expanded(child: body),
-                    if (footer != null) ActionFooter(child: footer!),
+                    if (showPearl)
+                      Positioned(
+                        top: pearlTop,
+                        left: 0,
+                        right: 0,
+                        height: NavPearlSweep.tileHeight,
+                        child: const NavPearlSweep(),
+                      ),
+                    if (showLights)
+                      // ignore: dead_code
+                      Positioned.fill(
+                        child: HeroDanglingLights(reducedMotion: reducedMotion),
+                      ),
+                    if (_hasHeader)
+                      _GamePageHeaderOverlay(
+                        header: header,
+                        title: title,
+                        subtitle: subtitle,
+                        showBack: showBack,
+                        onBack: onBack,
+                        actions: actions,
+                      ),
                   ],
                 ),
-              ),
+        ),
       ),
+    );
+  }
+}
+
+/// Header control row overlaid inside the header art band (bleed and non-bleed).
+class _GamePageHeaderOverlay extends StatelessWidget {
+  const _GamePageHeaderOverlay({
+    required this.header,
+    required this.title,
+    required this.subtitle,
+    required this.showBack,
+    required this.onBack,
+    required this.actions,
+  });
+
+  final Widget? header;
+  final String? title;
+  final String? subtitle;
+  final bool showBack;
+  final VoidCallback? onBack;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      top: GamePage.controlsPaddingTop,
+      left: 0,
+      right: 0,
+      height: CircleIconButton.chromeSize,
+      child: _ViewportColumn(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        child:
+            header ??
+            _GamePageDefaultHeaderControls(
+              title: title,
+              subtitle: subtitle,
+              showBack: showBack,
+              onBack: onBack,
+              actions: actions,
+            ),
+      ),
+    );
+  }
+}
+
+/// Default back / left title (+ subtitle) / trailing actions row.
+class _GamePageDefaultHeaderControls extends StatelessWidget {
+  const _GamePageDefaultHeaderControls({
+    required this.title,
+    required this.subtitle,
+    required this.showBack,
+    required this.onBack,
+    required this.actions,
+  });
+
+  static const _subtitleStyle = TextStyle(
+    fontFamily: AppFontFamily.display,
+    fontSize: 13,
+    height: 20 / 13,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    color: AppColors.figmaCaption,
+  );
+
+  final String? title;
+  final String? subtitle;
+  final bool showBack;
+  final VoidCallback? onBack;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final titleStyle = AppTypography.headline.copyWith(
+      fontFamily: AppFontFamily.display,
+      fontSize: 22,
+      height: 28 / 22,
+    );
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        if (showBack) ...[
+          CircleIconButton(
+            tooltip: 'Back',
+            iconAsset: CircleIconButton.backAsset,
+            onPressed: onBack ?? () => Navigator.maybePop(context),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+        ],
+        if (title != null || subtitle != null)
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (title != null)
+                  Text(
+                    title!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.left,
+                    style: titleStyle,
+                  ),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.left,
+                    style: _subtitleStyle,
+                  ),
+              ],
+            ),
+          )
+        else
+          const Spacer(),
+        if (actions.isEmpty && !showBack)
+          const SizedBox(width: CircleIconButton.chromeSize)
+        else if (actions.isEmpty)
+          const SizedBox.shrink()
+        else ...[
+          if (title != null || subtitle != null)
+            const SizedBox(width: AppSpacing.sm),
+          ...actions,
+        ],
+      ],
+    );
+  }
+}
+
+/// Centered readable column used by [GamePage] sections that stay in-layout.
+class _ViewportColumn extends StatelessWidget {
+  const _ViewportColumn({
+    required this.child,
+    required this.padding,
+    this.expand = false,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  /// When true (body under [Expanded]), fill height and absorb taps.
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth.isFinite
+            ? constraints.maxWidth.clamp(0.0, GameViewport.maxWidth)
+            : GameViewport.maxWidth;
+        final column = SizedBox(
+          width: width,
+          height: expand ? constraints.maxHeight : null,
+          child: Padding(padding: padding, child: child),
+        );
+        // Transparent fill so taps do not fall through gaps beside the column.
+        if (!expand) {
+          return Align(alignment: Alignment.topCenter, child: column);
+        }
+        return ColoredBox(
+          color: Colors.transparent,
+          child: Align(alignment: Alignment.topCenter, child: column),
+        );
+      },
     );
   }
 }

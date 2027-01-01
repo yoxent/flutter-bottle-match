@@ -13,6 +13,10 @@ import '../../domain/models/configuration.dart';
 import '../../domain/models/match_phase.dart';
 import '../../domain/models/match_snapshot.dart';
 import '../../domain/rules/player_names.dart';
+import '../gameplay/physical/match_copy.dart';
+
+/// Flip to true to show the paused-recovery screen at `/recovery`.
+const kEnableRecoveryScreen = false;
 
 class RecoveryScreen extends ConsumerWidget {
   const RecoveryScreen({super.key});
@@ -59,8 +63,8 @@ class _RecoveryDetailsState extends ConsumerState<_RecoveryDetails> {
       for (final id in snapshot.roundOrder) _nameFor(snapshot, names, id),
     ];
     final scores = [
-      for (var index = 0; index < snapshot.roster.length; index++)
-        '${names[index]} ${snapshot.scores[snapshot.roster[index].id] ?? 0}',
+      for (final id in standingPlayerIds(snapshot))
+        '${visibleName(snapshot.roster, id)} ${snapshot.scores[id] ?? 0}',
     ];
 
     return SingleChildScrollView(

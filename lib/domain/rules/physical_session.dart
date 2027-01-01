@@ -415,8 +415,11 @@ SessionResult playAgain(
   required Random random,
   required DateTime at,
 }) {
-  if (snapshot.phase != MatchPhase.championship) {
-    return const SessionRejected('Play again from the championship.');
+  if (snapshot.phase != MatchPhase.championship &&
+      snapshot.phase != MatchPhase.unfinishedMatch) {
+    return const SessionRejected(
+      'Play again from the championship or session recap.',
+    );
   }
   return openFirstRound(
     MatchSnapshot(
@@ -501,7 +504,10 @@ MatchSnapshot _discardPending(MatchSnapshot snapshot) {
     return snapshot;
   }
   return snapshot.copyWith(
-    board: board.copyWith(pending: List<int>.of(board.committed)),
+    board: board.copyWith(
+      pending: List<int>.of(board.committed),
+      clearUndoStack: true,
+    ),
   );
 }
 

@@ -26,14 +26,11 @@ import '../board/bottle_count_picker.dart';
 import 'match_copy.dart';
 import 'player_faces.dart';
 import 'player_icon_picker.dart';
+import 'setup_draft.dart';
 
-/// Roster and settings carried back from a finished match.
-class SetupDraft {
-  const SetupDraft({required this.roster, required this.settings});
-
-  final List<Player> roster;
-  final MatchSettings settings;
-}
+/// Physical companion flow is abandoned. Keep the screen for restore; do not
+/// route here while this is false.
+const kEnablePhysicalCompanion = false;
 
 class PhysicalCompanionScreen extends ConsumerStatefulWidget {
   const PhysicalCompanionScreen({this.initial, this.replaceMatchId, super.key});
@@ -555,7 +552,6 @@ class _PhysicalCompanionScreenState
       context,
       selected: used.contains(current) ? null : current,
       used: used,
-      color: playerColorFor(index),
     );
     if (picked == null || !mounted) {
       return;
@@ -754,7 +750,6 @@ class _PlayerNamePanel extends StatelessWidget {
               _PlayerIconButton(
                 index: index,
                 face: face,
-                color: color,
                 onPressed: onIconPressed,
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -815,13 +810,11 @@ class _PlayerIconButton extends ConsumerWidget {
   const _PlayerIconButton({
     required this.index,
     required this.face,
-    required this.color,
     required this.onPressed,
   });
 
   final int index;
   final PlayerFace face;
-  final Color color;
   final VoidCallback onPressed;
 
   @override
@@ -846,14 +839,9 @@ class _PlayerIconButton extends ConsumerWidget {
                 minHeight: AppTouch.minimum,
               ),
               child: Center(
-                child: Container(
-                  width: 46,
-                  height: 46,
-                  alignment: Alignment.center,
+                child: DecoratedBox(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.cream,
-                    border: Border.all(color: AppColors.ink, width: 2.5),
                     boxShadow: [
                       BoxShadow(
                         color: AppColors.ink.withValues(alpha: 0.55),
@@ -862,7 +850,7 @@ class _PlayerIconButton extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  child: Icon(face.icon, color: color, size: 26),
+                  child: ClipOval(child: PlayerFaceImage(face: face, size: 46)),
                 ),
               ),
             ),

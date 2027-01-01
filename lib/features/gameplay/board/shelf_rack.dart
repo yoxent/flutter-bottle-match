@@ -180,7 +180,7 @@ class ShelfBoard extends StatelessWidget {
     return _CenterPin(
       screenHeight: MediaQuery.sizeOf(context).height,
       builder: (constraints) {
-        final frame = _ShelfFrame.fit(rack, constraints, itemCount);
+        final frame = ShelfFrame.fit(rack, constraints, itemCount);
         return _PinnedRack(
           width: frame.width,
           imageCenterY: frame.imageTop + frame.imageHeight / 2,
@@ -221,8 +221,8 @@ class ShelfBoard extends StatelessWidget {
   }
 }
 
-class _ShelfFrame {
-  const _ShelfFrame({
+class ShelfFrame {
+  const ShelfFrame({
     required this.rack,
     required this.scale,
     required this.overflow,
@@ -252,7 +252,7 @@ class _ShelfFrame {
 
   double get bottleHeight => slotWidth * BottleArt.height / BottleArt.width;
 
-  factory _ShelfFrame.fit(
+  factory ShelfFrame.fit(
     ShelfRack rack,
     BoxConstraints constraints,
     int itemCount,
@@ -273,7 +273,7 @@ class _ShelfFrame {
       maxWidth / rack.width,
       maxHeight / (rack.height + overflow),
     );
-    return _ShelfFrame(
+    return ShelfFrame(
       rack: rack,
       scale: scale,
       overflow: overflow,
@@ -310,5 +310,126 @@ class _ShelfFrame {
     }
     final last = counts.length - 1;
     return (row: last, column: 0, rowCount: counts[last]);
+  }
+}
+
+/// Rack + bottles fitted into [constraints] from the parent.
+/// No screen center-pin (unlike [ShelfBoard]).
+class FittedShelfRack extends StatelessWidget {
+  const FittedShelfRack({
+    required this.itemCount,
+    required this.itemBuilder,
+    super.key,
+  });
+
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    final rack = shelfRackFor(itemCount);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final frame = ShelfFrame.fit(rack, constraints, itemCount);
+        return Align(
+          alignment: Alignment.center,
+          child: SizedBox(
+            width: frame.width,
+            height: frame.height,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: 0,
+                  top: frame.imageTop,
+                  width: frame.imageWidth,
+                  height: frame.imageHeight,
+                  child: IgnorePointer(
+                    child: Image.asset(
+                      rack.asset,
+                      fit: BoxFit.fill,
+                      filterQuality: FilterQuality.medium,
+                      excludeFromSemantics: true,
+                    ),
+                  ),
+                ),
+                for (var index = 0; index < itemCount; index++)
+                  Positioned(
+                    left: frame.leftFor(index),
+                    top: frame.topFor(index),
+                    width: frame.slotWidth,
+                    height: frame.bottleHeight,
+                    child: itemBuilder(context, index),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Match-setup review stage: bottle-rack-bg container + [FittedShelfRack].
+/// Scales down to fit; never upscales past the 304×232 design size.
+class ConstrainedBottleShelf extends StatelessWidget {
+  const ConstrainedBottleShelf({
+    required this.itemCount,
+    required this.itemBuilder,
+    super.key,
+  });
+
+  static const bgAsset = 'assets/images/figma/bottle-rack-bg.png';
+  static const bgWidth = 304.0;
+  static const bgHeight = 232.0;
+  static const clipRadius = 15.0;
+
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxW = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : bgWidth;
+        final maxH = constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : bgHeight;
+        final scale = (maxW / bgWidth < maxH / bgHeight)
+            ? maxW / bgWidth
+            : maxH / bgHeight;
+        final clamped = scale.clamp(0.0, 1.0);
+        final width = bgWidth * clamped;
+        final height = bgHeight * clamped;
+        return Center(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(clipRadius * clamped),
+            child: SizedBox(
+              width: width,
+              height: height,
+              child: Stack(
+                fit: StackFit.expand,
+                clipBehavior: Clip.hardEdge,
+                children: [
+                  Image.asset(
+                    bgAsset,
+                    width: width,
+                    height: height,
+                    filterQuality: FilterQuality.high,
+                    excludeFromSemantics: true,
+                  ),
+                  FittedShelfRack(
+                    itemCount: itemCount,
+                    itemBuilder: itemBuilder,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 }

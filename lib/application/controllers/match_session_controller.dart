@@ -196,6 +196,10 @@ class MatchSessionController extends AsyncNotifier<MatchSnapshot?> {
     );
   }
 
+  Future<String?> undoBottleMove() {
+    return _commit((current, at) => session.undoBottleMove(current, at: at));
+  }
+
   Future<String?> submitArrangement() {
     return _commit((current, at) => session.submitArrangement(current, at: at));
   }

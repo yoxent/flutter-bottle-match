@@ -2,24 +2,26 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
-
 import '../../../application/audio/button_press.dart';
+import '../../../application/controllers/settings_controller.dart';
+import '../../../design_system/components/buttons/primary_button.dart';
+import '../../../design_system/components/game_page.dart';
+import '../../../design_system/components/panel_small.dart';
 import '../../../design_system/layout/game_viewport.dart';
 import '../../../design_system/tokens/colors.dart';
 import '../../../design_system/tokens/radii.dart';
 import '../../../design_system/tokens/spacing.dart';
 import '../../../design_system/tokens/typography.dart';
+import '../../../domain/models/background_theme.dart';
 import '../../../domain/models/match_snapshot.dart';
 import 'match_copy.dart';
 import 'player_faces.dart';
 
 /// Shown between turns so the phone can be handed to the player about to play.
-class PassPhoneView extends StatelessWidget {
+class PassPhoneView extends ConsumerWidget {
   const PassPhoneView({
     required this.snapshot,
     required this.onReady,
-    required this.onPause,
     this.error,
     super.key,
   });
@@ -27,12 +29,45 @@ class PassPhoneView extends StatelessWidget {
   final MatchSnapshot snapshot;
   final String? error;
   final VoidCallback onReady;
-  final VoidCallback onPause;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = ref.watch(
+      settingsControllerProvider.select(
+        (settings) => settings.maybeWhen(
+          data: (value) => value.backgroundTheme,
+          orElse: () => BackgroundTheme.christmas,
+        ),
+      ),
+    );
+    if (theme == BackgroundTheme.christmas) {
+      return _FigmaPassPhone(
+        snapshot: snapshot,
+        error: error,
+        onReady: onReady,
+      );
+    }
+    return _BubblePassPhone(snapshot: snapshot, error: error, onReady: onReady);
+  }
+}
+
+/// Pre-Christmas handoff chrome (Bubble). Figma restyle is Christmas-only.
+class _BubblePassPhone extends StatelessWidget {
+  const _BubblePassPhone({
+    required this.snapshot,
+    required this.onReady,
+    this.error,
+  });
+
+  final MatchSnapshot snapshot;
+  final String? error;
+  final VoidCallback onReady;
 
   @override
   Widget build(BuildContext context) {
     final current = currentPlayerName(snapshot);
     return SafeArea(
+      top: false,
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -40,21 +75,17 @@ class PassPhoneView extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.lg,
-              AppSpacing.md,
+              GamePage.bleedContentTop,
               AppSpacing.lg,
               AppSpacing.lg,
             ),
             child: Column(
               children: [
-                _StageHeader(
-                  label: roundOpeningLabel(snapshot.roundNumber),
-                  score: roundOpeningScoreLine(snapshot),
-                  onPause: onPause,
-                ),
-                const SizedBox(height: AppSpacing.lg),
+                const Spacer(flex: 1),
                 const _NewRoundAnnouncement(headline: 'PASS THE PHONE!'),
-                const SizedBox(height: AppSpacing.lg),
+                const Spacer(flex: 1),
                 Expanded(
+                  flex: 6,
                   child: ScrollConfiguration(
                     behavior: ScrollConfiguration.of(
                       context,
@@ -80,7 +111,7 @@ class PassPhoneView extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const Spacer(flex: 1),
                 if (error != null) ...[
                   Text(
                     error!,
@@ -105,13 +136,348 @@ class PassPhoneView extends StatelessWidget {
   }
 }
 
+/// Figma 513:13509 Player Handoff (Christmas).
+class _FigmaPassPhone extends ConsumerStatefulWidget {
+  const _FigmaPassPhone({
+    required this.snapshot,
+    required this.onReady,
+    this.error,
+  });
+
+  final MatchSnapshot snapshot;
+  final String? error;
+  final VoidCallback onReady;
+
+  @override
+  ConsumerState<_FigmaPassPhone> createState() => _FigmaPassPhoneState();
+}
+
+class _FigmaPassPhoneState extends ConsumerState<_FigmaPassPhone>
+    with SingleTickerProviderStateMixin {
+  static const _headlines = <String>[
+    'Your turn!',
+    'Ready?',
+    'Are you ready?',
+    "It's your turn!",
+  ];
+  static const _platformAsset = 'assets/images/figma/handoff-platform.png';
+  static const _spotlightSize = _HandoffSpotlight.size;
+  static const _mascotWidth = 246.0;
+  static const _mascotHeight = 269.0;
+  static const _platformWidth = 220.0;
+  static const _platformHeight = 58.0;
+  static const _stageHeight = 410.0;
+
+  static const _headlineStyle = TextStyle(
+    fontFamily: AppFontFamily.display,
+    fontSize: 30,
+    height: 36 / 30,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    color: Colors.white,
+    shadows: [
+      Shadow(color: Color(0xCC14052E), offset: Offset(0, 3), blurRadius: 0),
+    ],
+  );
+
+  static const _nameStyle = TextStyle(
+    fontFamily: AppFontFamily.display,
+    fontSize: 36,
+    height: 44 / 36,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    color: Colors.white,
+  );
+
+  late final AnimationController _entrance;
+  late final Animation<double> _fade;
+  late final String _headline;
+
+  @override
+  void initState() {
+    super.initState();
+    _headline = _headlines[math.Random().nextInt(_headlines.length)];
+    _entrance = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 320),
+    );
+    _fade = CurvedAnimation(
+      parent: _entrance,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    _applyMotionPreference();
+  }
+
+  bool get _reducedMotion {
+    return ref
+        .read(settingsControllerProvider)
+        .maybeWhen(data: (value) => value.reducedMotion, orElse: () => true);
+  }
+
+  void _applyMotionPreference() {
+    if (_reducedMotion) {
+      _entrance.value = 1;
+      return;
+    }
+    if (_entrance.value == 0 && !_entrance.isAnimating) {
+      _entrance.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _entrance.dispose();
+    super.dispose();
+  }
+
+  String _mascotAsset() {
+    final snapshot = widget.snapshot;
+    if (snapshot.roundOrder.isEmpty || snapshot.roster.isEmpty) {
+      return 'assets/images/mascots/Orange Paw.png';
+    }
+    final id = currentPlayerId(snapshot);
+    final rosterIndex = snapshot.roster.indexWhere((player) => player.id == id);
+    final player = rosterIndex < 0
+        ? snapshot.roster.first
+        : snapshot.roster[rosterIndex];
+    return 'assets/images/mascots/${playerFaceFor(player.avatarIndex).label}.png';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final snapshot = widget.snapshot;
+    final name = currentPlayerName(snapshot);
+    final reducedMotion = ref.watch(
+      settingsControllerProvider.select(
+        (settings) => settings.maybeWhen(
+          data: (value) => value.reducedMotion,
+          orElse: () => true,
+        ),
+      ),
+    );
+    return SafeArea(
+      top: false,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: GameViewport.maxWidth),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              GamePage.bleedContentTop,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
+            child: FadeTransition(
+              opacity: _fade,
+              child: Column(
+                children: [
+                  const Spacer(flex: 1),
+                  Text(
+                    _headline,
+                    textAlign: TextAlign.center,
+                    style: _headlineStyle,
+                  ),
+                  const Spacer(flex: 1),
+                  Expanded(
+                    flex: 8,
+                    child: Center(
+                      child: SizedBox(
+                        width: _spotlightSize,
+                        height: _stageHeight,
+                        child: Stack(
+                          alignment: Alignment.topCenter,
+                          clipBehavior: Clip.none,
+                          children: [
+                            Positioned(
+                              top: 0,
+                              child: IgnorePointer(
+                                child: _HandoffSpotlight(
+                                  reducedMotion: reducedMotion,
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              top: 20,
+                              child: IgnorePointer(
+                                child: Image.asset(
+                                  _mascotAsset(),
+                                  width: _mascotWidth,
+                                  height: _mascotHeight,
+                                  filterQuality: FilterQuality.high,
+                                  excludeFromSemantics: true,
+                                ),
+                              ),
+                            ),
+                            const Positioned(
+                              top: 270,
+                              child: IgnorePointer(
+                                child: Image(
+                                  image: AssetImage(_platformAsset),
+                                  width: _platformWidth,
+                                  height: _platformHeight,
+                                  filterQuality: FilterQuality.high,
+                                  excludeFromSemantics: true,
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              top: 318,
+                              child: PanelSmallShell(
+                                child: Center(
+                                  child: Text(
+                                    name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: _nameStyle,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (widget.error != null) ...[
+                    Text(
+                      widget.error!,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.stageNote.copyWith(
+                        color: AppColors.danger,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                  ],
+                  PrimaryButton(
+                    key: const Key('player-ready'),
+                    label: "I'm ready",
+                    semanticsLabel: "I'm ready",
+                    onPressed: widget.onReady,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Handoff spotlight: static when reduced motion; looping phase frames otherwise.
+class _HandoffSpotlight extends StatefulWidget {
+  const _HandoffSpotlight({required this.reducedMotion});
+
+  static const size = 320.0;
+  static const shownAsset = 'assets/images/figma/spotlight-shown.png';
+  static const frames = <String>[
+    'assets/images/figma/spotlight-animated/Light-Phase-1.png',
+    'assets/images/figma/spotlight-animated/Light-Phase-2.png',
+    'assets/images/figma/spotlight-animated/Light-Phase-3.png',
+    'assets/images/figma/spotlight-animated/Light-Phase-4.png',
+    'assets/images/figma/spotlight-animated/Light-Phase-5.png',
+    'assets/images/figma/spotlight-animated/Light-Phase-6.png',
+    'assets/images/figma/spotlight-animated/Light-Phase-7.png',
+    'assets/images/figma/spotlight-animated/Light-Phase-8.png',
+  ];
+
+  /// One full pulse cycle (8 phases).
+  static const cycle = Duration(milliseconds: 800);
+
+  final bool reducedMotion;
+
+  @override
+  State<_HandoffSpotlight> createState() => _HandoffSpotlightState();
+}
+
+class _HandoffSpotlightState extends State<_HandoffSpotlight>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulse = AnimationController(
+      vsync: this,
+      duration: _HandoffSpotlight.cycle,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _HandoffSpotlight oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.reducedMotion != widget.reducedMotion) {
+      _syncPulse(animate: _shouldAnimate(context));
+    }
+  }
+
+  void _syncPulse({required bool animate}) {
+    if (!animate) {
+      _pulse.stop();
+      _pulse.value = 0;
+      return;
+    }
+    if (!_pulse.isAnimating) {
+      _pulse.repeat();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncPulse(animate: _shouldAnimate(context));
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  bool _shouldAnimate(BuildContext context) {
+    return !widget.reducedMotion &&
+        TickerMode.valuesOf(context).enabled &&
+        !MediaQuery.disableAnimationsOf(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final animate = _shouldAnimate(context);
+    if (!animate) {
+      return Image.asset(
+        _HandoffSpotlight.shownAsset,
+        width: _HandoffSpotlight.size,
+        height: _HandoffSpotlight.size,
+        filterQuality: FilterQuality.high,
+        excludeFromSemantics: true,
+      );
+    }
+    return AnimatedBuilder(
+      animation: _pulse,
+      builder: (context, _) {
+        final frames = _HandoffSpotlight.frames;
+        final index = (_pulse.value * frames.length).floor() % frames.length;
+        return Image.asset(
+          frames[index],
+          width: _HandoffSpotlight.size,
+          height: _HandoffSpotlight.size,
+          gaplessPlayback: true,
+          filterQuality: FilterQuality.high,
+          excludeFromSemantics: true,
+        );
+      },
+    );
+  }
+}
+
 /// Party-game introduction shown before a round begins.
-class RoundOpeningView extends StatelessWidget {
+class RoundOpeningView extends ConsumerWidget {
   const RoundOpeningView({
     required this.snapshot,
     required this.onBegin,
-    required this.onBack,
-    required this.onPause,
     this.error,
     super.key,
   });
@@ -119,18 +485,279 @@ class RoundOpeningView extends StatelessWidget {
   final MatchSnapshot snapshot;
   final String? error;
   final VoidCallback onBegin;
-  final VoidCallback onBack;
-  final VoidCallback onPause;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = ref.watch(
+      settingsControllerProvider.select(
+        (settings) => settings.maybeWhen(
+          data: (value) => value.backgroundTheme,
+          orElse: () => BackgroundTheme.christmas,
+        ),
+      ),
+    );
+    if (theme == BackgroundTheme.christmas) {
+      return _FigmaRoundOpening(
+        key: const Key('turn-order-preview'),
+        snapshot: snapshot,
+        error: error,
+        onBegin: onBegin,
+      );
+    }
     return _StagePanel(
       key: const Key('turn-order-preview'),
       snapshot: snapshot,
       error: error,
       onBegin: onBegin,
-      onBack: onBack,
-      onPause: onPause,
+    );
+  }
+}
+
+/// Figma 513:13469 Round Order (Christmas).
+class _FigmaRoundOpening extends StatelessWidget {
+  const _FigmaRoundOpening({
+    required this.snapshot,
+    required this.error,
+    required this.onBegin,
+    super.key,
+  });
+
+  static const _mascotWidth = 136.0;
+  static const _mascotHeight = 149.0;
+  static const _fallbackMascot = 'assets/images/mascots/Orange Paw.png';
+
+  static String _mascotAssetFor(MatchSnapshot snapshot) {
+    if (snapshot.roundOrder.isEmpty || snapshot.roster.isEmpty) {
+      return _fallbackMascot;
+    }
+    final id = snapshot.roundOrder.first;
+    final rosterIndex = snapshot.roster.indexWhere((player) => player.id == id);
+    final player = rosterIndex < 0
+        ? snapshot.roster.first
+        : snapshot.roster[rosterIndex];
+    return 'assets/images/mascots/${playerFaceFor(player.avatarIndex).label}.png';
+  }
+
+  static const _headlineColor = Color(0xFFFFE45D);
+  static const _rowGap = 8.0;
+  static const _rowPadH = 24.0;
+  static const _avatarSize = 44.0;
+
+  static const _headlineStyle = TextStyle(
+    fontFamily: AppFontFamily.display,
+    fontSize: 30,
+    height: 36 / 30,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    color: _headlineColor,
+    shadows: [
+      Shadow(color: Color(0xCC14092E), offset: Offset(0, 3), blurRadius: 0),
+    ],
+  );
+
+  static const _subStyle = TextStyle(
+    fontFamily: AppFontFamily.display,
+    fontSize: 16,
+    height: 22 / 16,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    color: AppColors.figmaCaption,
+  );
+
+  static const _nameStyle = TextStyle(
+    fontFamily: AppFontFamily.display,
+    fontSize: 22,
+    height: 28 / 22,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    color: Colors.white,
+  );
+
+  static const _winsStyle = TextStyle(
+    fontFamily: AppFontFamily.display,
+    fontSize: 13,
+    height: 18 / 13,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    color: AppColors.figmaCaption,
+  );
+
+  static const _footnoteStyle = TextStyle(
+    fontFamily: AppFontFamily.display,
+    fontSize: 13,
+    height: 18 / 13,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    color: AppColors.figmaCaption,
+  );
+
+  final MatchSnapshot snapshot;
+  final String? error;
+  final VoidCallback onBegin;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: GameViewport.maxWidth),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              GamePage.bleedContentTop,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
+            child: Column(
+              children: [
+                const Spacer(flex: 1),
+                Text(
+                  'A fresh mix!',
+                  textAlign: TextAlign.center,
+                  style: _headlineStyle,
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  "Here's this round's player order.",
+                  textAlign: TextAlign.center,
+                  style: _subStyle,
+                ),
+                const Spacer(flex: 1),
+                IgnorePointer(
+                  child: Image.asset(
+                    _mascotAssetFor(snapshot),
+                    width: _mascotWidth,
+                    height: _mascotHeight,
+                    filterQuality: FilterQuality.high,
+                    excludeFromSemantics: true,
+                  ),
+                ),
+                const Spacer(flex: 1),
+                Expanded(
+                  flex: 6,
+                  child: ScrollConfiguration(
+                    behavior: ScrollConfiguration.of(
+                      context,
+                    ).copyWith(scrollbars: false),
+                    child: ListView.separated(
+                      // Clear panel-small blur bleed so the first/last row
+                      // is not clipped when the list scrolls.
+                      padding: const EdgeInsets.only(
+                        top: PanelSmall.bleedTop,
+                        bottom: PanelSmall.bleedBottom,
+                      ),
+                      physics: const ClampingScrollPhysics(),
+                      itemCount: snapshot.roundOrder.length,
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(height: _rowGap),
+                      itemBuilder: (context, index) {
+                        return Center(
+                          child: _FigmaOrderRow(
+                            snapshot: snapshot,
+                            index: index,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                const Spacer(flex: 1),
+                if (error != null) ...[
+                  Text(
+                    error!,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.stageNote.copyWith(
+                      color: AppColors.danger,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+                PrimaryButton(
+                  key: const Key('begin-round'),
+                  label: 'Begin round',
+                  semanticsLabel: 'Begin round',
+                  onPressed: onBegin,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'This order repeats until someone solves the puzzle.',
+                  textAlign: TextAlign.center,
+                  style: _footnoteStyle,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FigmaOrderRow extends StatelessWidget {
+  const _FigmaOrderRow({required this.snapshot, required this.index});
+
+  final MatchSnapshot snapshot;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = snapshot.roundOrder[index];
+    final rosterIndex = snapshot.roster.indexWhere((player) => player.id == id);
+    final player = rosterIndex < 0
+        ? snapshot.roster.first
+        : snapshot.roster[rosterIndex];
+    final name = visibleName(snapshot.roster, id);
+    final wins = snapshot.scores[id] ?? 0;
+    final place = index + 1;
+    return Semantics(
+      label: '$place, $name, $wins round wins',
+      child: PanelSmallShell(
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: _FigmaRoundOpening._rowPadH,
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 24,
+              child: Text(
+                '$place',
+                textAlign: TextAlign.center,
+                style: _FigmaRoundOpening._nameStyle,
+              ),
+            ),
+            const SizedBox(width: 12),
+            ClipOval(
+              child: PlayerFaceImage(
+                face: playerFaceFor(player.avatarIndex),
+                size: _FigmaRoundOpening._avatarSize,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _FigmaRoundOpening._nameStyle,
+                  ),
+                  Text(
+                    '$wins round wins',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _FigmaRoundOpening._winsStyle,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -140,21 +767,18 @@ class _StagePanel extends StatelessWidget {
     required this.snapshot,
     required this.error,
     required this.onBegin,
-    required this.onBack,
-    required this.onPause,
     super.key,
   });
 
   final MatchSnapshot snapshot;
   final String? error;
   final VoidCallback onBegin;
-  final VoidCallback onBack;
-  final VoidCallback onPause;
 
   @override
   Widget build(BuildContext context) {
     final order = snapshot.settings.turnOrder;
     return SafeArea(
+      top: false,
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -162,25 +786,20 @@ class _StagePanel extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.lg,
-              AppSpacing.md,
+              GamePage.bleedContentTop,
               AppSpacing.lg,
               AppSpacing.lg,
             ),
             child: Column(
               children: [
-                _StageHeader(
-                  label: roundOpeningLabel(snapshot.roundNumber),
-                  score: roundOpeningScoreLine(snapshot),
-                  onBack: onBack,
-                  onPause: onPause,
-                ),
-                const SizedBox(height: AppSpacing.lg),
+                const Spacer(flex: 1),
                 _NewRoundAnnouncement(
                   headline: 'NEW ROUND!',
                   title: roundOpeningOrderTitle(order),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const Spacer(flex: 1),
                 Expanded(
+                  flex: 6,
                   child: ScrollConfiguration(
                     behavior: ScrollConfiguration.of(
                       context,
@@ -192,13 +811,13 @@ class _StagePanel extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const Spacer(flex: 1),
                 Text(
                   roundOpeningOrderNote(order),
                   textAlign: TextAlign.center,
                   style: AppTypography.stageNote,
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppSpacing.sm),
                 if (error != null) ...[
                   Text(
                     error!,
@@ -218,121 +837,6 @@ class _StagePanel extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _StageHeader extends StatelessWidget {
-  const _StageHeader({
-    required this.label,
-    required this.score,
-    required this.onPause,
-    this.onBack,
-  });
-
-  final String label;
-  final String score;
-  final VoidCallback? onBack;
-  final VoidCallback onPause;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Row(
-          children: [
-            if (onBack == null)
-              const SizedBox(width: AppTouch.minimum, height: AppTouch.minimum)
-            else
-              _HeaderIcon(
-                tooltip: 'Back',
-                icon: FLucideIcons.arrowLeft,
-                onPressed: onBack!,
-              ),
-            Expanded(
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: _RoundPill(label: label),
-                ),
-              ),
-            ),
-            _HeaderIcon(
-              tooltip: 'Pause',
-              icon: FLucideIcons.pause,
-              onPressed: onPause,
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          score,
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: AppTypography.stageScore,
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Container(
-          height: 1,
-          color: AppColors.creamMuted.withValues(alpha: 0.45),
-        ),
-      ],
-    );
-  }
-}
-
-class _HeaderIcon extends ConsumerWidget {
-  const _HeaderIcon({
-    required this.tooltip,
-    required this.icon,
-    required this.onPressed,
-  });
-
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return buttonTap(
-      ref,
-      onPressed: onPressed,
-      child: IconButton(
-        tooltip: tooltip,
-        onPressed: onPressed,
-        icon: Icon(icon),
-        color: AppColors.cream,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(
-          minWidth: AppTouch.minimum,
-          minHeight: AppTouch.minimum,
-        ),
-      ),
-    );
-  }
-}
-
-class _RoundPill extends StatelessWidget {
-  const _RoundPill({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.stagePill,
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        border: Border.all(color: AppColors.creamMuted, width: 1.5),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.xs,
-        ),
-        child: Text(label, style: AppTypography.stageKicker),
       ),
     );
   }
@@ -401,8 +905,7 @@ class _PassTurn extends StatelessWidget {
       children: [
         Center(
           child: _PlayerAvatar(
-            icon: playerFaceFor(player.avatarIndex).icon,
-            color: piece,
+            face: playerFaceFor(player.avatarIndex),
             size: 72,
           ),
         ),
@@ -502,7 +1005,7 @@ class _PlayerCard extends StatelessWidget {
                 children: [
                   _SeatBadge(place: place),
                   const SizedBox(width: AppSpacing.sm),
-                  _PlayerAvatar(icon: face.icon, color: piece),
+                  _PlayerAvatar(face: face),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(
@@ -546,14 +1049,9 @@ class _SeatBadge extends StatelessWidget {
 }
 
 class _PlayerAvatar extends StatelessWidget {
-  const _PlayerAvatar({
-    required this.icon,
-    required this.color,
-    this.size = 46,
-  });
+  const _PlayerAvatar({required this.face, this.size = 46});
 
-  final IconData icon;
-  final Color color;
+  final PlayerFace face;
   final double size;
 
   @override
@@ -564,8 +1062,6 @@ class _PlayerAvatar extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: AppColors.cream,
-        border: Border.all(color: AppColors.ink, width: 2.5),
         boxShadow: [
           BoxShadow(
             color: AppColors.ink.withValues(alpha: 0.55),
@@ -574,7 +1070,9 @@ class _PlayerAvatar extends StatelessWidget {
           ),
         ],
       ),
-      child: Icon(icon, color: color, size: size * 26 / 46),
+      child: ClipOval(
+        child: PlayerFaceImage(face: face, size: size),
+      ),
     );
   }
 }

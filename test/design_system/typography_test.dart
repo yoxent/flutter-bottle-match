@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_bottle_match/design_system/tokens/typography.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -5,6 +6,14 @@ void main() {
   test('header and body both use the bundled Inter face', () {
     expect(AppFontFamily.header, 'packages/forui/Inter');
     expect(AppFontFamily.body, AppFontFamily.header);
+  });
+
+  test('primary button uses the bundled Baloo 2 face', () {
+    expect(AppFontFamily.display, 'Baloo2');
+    expect(AppTypography.primaryButton.fontFamily, AppFontFamily.display);
+    expect(AppTypography.primaryButton.fontSize, 32);
+    expect(AppTypography.primaryButton.height, 40 / 32);
+    expect(AppTypography.primaryButton.fontWeight, FontWeight.w800);
   });
 
   test(

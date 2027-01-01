@@ -34,6 +34,7 @@ class GameAudioController extends Notifier<bool> {
   var _started = false;
   var _paused = true;
   var _blocked = false;
+  var _settingsApplyScheduled = false;
   Future<void> _tail = Future<void>.value();
   Future<void> _effects = Future<void>.value();
 
@@ -51,10 +52,27 @@ class GameAudioController extends Notifier<bool> {
     binding.addObserver(observer);
     ref.onDispose(() => binding.removeObserver(observer));
     ref.listen(settingsControllerProvider, (previous, next) {
-      unawaited(_run(_applyLatest));
+      _scheduleSettingsApply();
     });
     unawaited(_run(_applyLatest));
     return true;
+  }
+
+  void _scheduleSettingsApply() {
+    if (_settingsApplyScheduled) {
+      return;
+    }
+    _settingsApplyScheduled = true;
+    unawaited(
+      _run(() async {
+        _settingsApplyScheduled = false;
+        final before = ref.read(settingsControllerProvider);
+        await _applyLatest();
+        if (ref.read(settingsControllerProvider) != before) {
+          _scheduleSettingsApply();
+        }
+      }),
+    );
   }
 
   Future<void> handleLifecycle(AppLifecycleState state) {

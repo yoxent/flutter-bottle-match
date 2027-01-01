@@ -18,7 +18,7 @@ class MatchSetupCheck {
     final issues = <String>[];
     if (roster.length < MatchConstraints.minPlayers ||
         roster.length > MatchConstraints.maxPlayers) {
-      issues.add('Choose 2 to 12 players.');
+      issues.add('Choose 2 to 10 players.');
     }
 
     final ids = roster.map((player) => player.id).toSet();
@@ -32,7 +32,9 @@ class MatchSetupCheck {
 
     if (settings.bottleCount < MatchConstraints.minBottles ||
         settings.bottleCount > MatchConstraints.maxBottles) {
-      issues.add('Choose 5 to 15 bottles.');
+      issues.add(
+        'Choose ${MatchConstraints.minBottles} to ${MatchConstraints.maxBottles} bottles.',
+      );
     }
 
     if (settings.targetRoundWins < MatchConstraints.minTarget ||

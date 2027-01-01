@@ -1,8 +1,10 @@
 import '../../../domain/models/configuration.dart';
+import '../../../domain/models/match_phase.dart';
 import '../../../domain/models/match_snapshot.dart';
 import '../../../domain/models/player.dart';
 import '../../../domain/rules/goal_evaluation.dart';
 import '../../../domain/rules/player_names.dart';
+import 'player_faces.dart';
 
 String visibleName(List<Player> roster, String? id) {
   if (id == null) {
@@ -91,6 +93,97 @@ String goalLabel(MatchSnapshot snapshot) {
   return '$name\'s goal: $score / $target wins';
 }
 
+/// Header subtitle on the round-winner screen.
+String roundWinnerGoalLine(MatchSnapshot snapshot) {
+  final target = snapshot.settings.targetRoundWins;
+  if (snapshot.settings.winRule == WinRule.firstToTarget) {
+    final unit = target == 1 ? 'round win' : 'round wins';
+    return 'First to $target $unit';
+  }
+  final id = snapshot.settings.selectedPlayerId;
+  final name = visibleName(snapshot.roster, id);
+  final score = snapshot.scores[id] ?? 0;
+  return "$name's goal · $score / $target wins";
+}
+
+/// Header subtitle on the Christmas champion screen.
+String championHeaderSubtitle(MatchSnapshot snapshot) {
+  final rounds = snapshot.roundNumber;
+  final unit = rounds == 1 ? 'round' : 'rounds';
+  return '${roundWinnerGoalLine(snapshot)} · $rounds $unit played';
+}
+
+/// Header subtitle on the session recap screen.
+String recapHeaderSubtitle(MatchSnapshot snapshot) {
+  if (snapshot.phase == MatchPhase.unfinishedMatch) {
+    return 'Match ended early';
+  }
+  return switch (snapshot.settings.winRule) {
+    WinRule.firstToTarget => 'Match goal completed',
+    WinRule.selectedPlayerReachesTarget => 'Selected-player goal completed',
+  };
+}
+
+/// "$name wins the match!" under Champion!
+String championWinsLine(MatchSnapshot snapshot) {
+  final name = visibleName(snapshot.roster, championPlayerId(snapshot));
+  return '$name wins the match!';
+}
+
+/// "$score / $target ROUND WINS" under the star row.
+String championProgressLine(MatchSnapshot snapshot) {
+  final id = championPlayerId(snapshot);
+  final score = id == null ? 0 : (snapshot.scores[id] ?? 0);
+  final target = snapshot.settings.targetRoundWins;
+  return '$score / $target ROUND WINS';
+}
+
+/// "FINAL WINS   A: n  ·  B: n" roster order.
+String championFinalWinsLine(MatchSnapshot snapshot) {
+  final parts = <String>[
+    for (final player in snapshot.roster)
+      '${visibleName(snapshot.roster, player.id)}: '
+          '${snapshot.scores[player.id] ?? 0}',
+  ];
+  return 'FINAL WINS   ${parts.join('  ·  ')}';
+}
+
+/// "$n bottles · $n rounds played".
+String championBottlesRoundsLine(MatchSnapshot snapshot) {
+  final bottles = snapshot.settings.bottleCount;
+  final bottleUnit = bottles == 1 ? 'bottle' : 'bottles';
+  final rounds = snapshot.roundNumber;
+  final roundUnit = rounds == 1 ? 'round' : 'rounds';
+  return '$bottles $bottleUnit · $rounds $roundUnit played';
+}
+
+/// Full-body Christmas round-winner mascot for champion / celebration card.
+String championMascotAsset(MatchSnapshot snapshot) {
+  final id = championPlayerId(snapshot);
+  final index = snapshot.roster.indexWhere((player) => player.id == id);
+  final avatar = index < 0 ? 0 : snapshot.roster[index].avatarIndex;
+  final file = _championMascotFiles[playerFaceFor(avatar).label] ?? 'paw.png';
+  return 'assets/images/figma/round-winner/$file';
+}
+
+const _championMascotFiles = <String, String>{
+  'Yellow Star': 'star.png',
+  'Pink Heart': 'heart.png',
+  'Blue Planet': 'galaxy.png',
+  'Purple Moon': 'moon.png',
+  'Orange Paw': 'paw.png',
+  'Green Leaf': 'leaf.png',
+  'Playful Cat-Tail': 'cyan-cat.png',
+  'Petal Pop': 'petal-pop.png',
+  'Ribbon Cheer': 'ribbon-cheer.png',
+  'Bubble Pop': 'bubble-pop.png',
+  'Royal Rascal': 'royal-rascal.png',
+  'Prism Spark': 'prism-spark.png',
+  'Neon Bolt': 'neon-bolt.png',
+  'Goggle Racer': 'goggle-racer.png',
+  'Galaxy Scout': 'galaxy-scout.png',
+};
+
 String winConditionSummary(List<Player> roster, MatchSettings settings) {
   final target = settings.targetRoundWins;
   final wins = target == 1 ? 'round win' : 'round wins';
@@ -105,9 +198,18 @@ String winConditionSummary(List<Player> roster, MatchSettings settings) {
 String timerSummary(TurnTimerDuration timer) {
   return switch (timer) {
     TurnTimerDuration.off => 'Off',
+    TurnTimerDuration.seconds10 => '10 seconds',
+    TurnTimerDuration.seconds20 => '20 seconds',
     TurnTimerDuration.seconds30 => '30 seconds',
-    TurnTimerDuration.seconds60 => '60 seconds',
-    TurnTimerDuration.seconds90 => '90 seconds',
+  };
+}
+
+String timerCardLabel(TurnTimerDuration timer) {
+  return switch (timer) {
+    TurnTimerDuration.off => 'Off',
+    TurnTimerDuration.seconds10 => '10s',
+    TurnTimerDuration.seconds20 => '20s',
+    TurnTimerDuration.seconds30 => '30s',
   };
 }
 
@@ -149,13 +251,9 @@ String? latestWinnerId(MatchSnapshot snapshot) {
   return null;
 }
 
-/// Up to [limit] players for the round-win list.
-///
-/// Distinct scores stay in highest-first order. When two of those players
-/// share a score, the selected players are shown in this round's turn order
-/// instead. Turn order also decides who keeps the last place when more than
-/// [limit] players share that score.
-List<String> topScorerIds(MatchSnapshot snapshot, {int limit = 3}) {
+/// All roster players for a scoreboard: highest score first; ties keep this
+/// round's turn order (earlier seat first).
+List<String> standingPlayerIds(MatchSnapshot snapshot) {
   final turn = snapshot.roundOrder.isEmpty
       ? [for (final player in snapshot.roster) player.id]
       : snapshot.roundOrder;
@@ -170,45 +268,30 @@ List<String> topScorerIds(MatchSnapshot snapshot, {int limit = 3}) {
   int seat(String id) =>
       turnRank[id] ?? fallback[id] ?? turn.length + ids.length;
 
-  final ranked = [...ids]
-    ..sort((a, b) {
-      final byScore = (snapshot.scores[b] ?? 0).compareTo(
-        snapshot.scores[a] ?? 0,
-      );
-      if (byScore != 0) {
-        return byScore;
-      }
-      final bySeat = seat(a).compareTo(seat(b));
-      if (bySeat != 0) {
-        return bySeat;
-      }
-      return a.compareTo(b);
-    });
-
-  final count = limit < ranked.length ? limit : ranked.length;
-  final selected = ranked.sublist(0, count);
-  if (!_sharesScore(snapshot, selected)) {
-    return selected;
-  }
-  selected.sort((a, b) {
+  return [...ids]..sort((a, b) {
+    final byScore = (snapshot.scores[b] ?? 0).compareTo(
+      snapshot.scores[a] ?? 0,
+    );
+    if (byScore != 0) {
+      return byScore;
+    }
     final bySeat = seat(a).compareTo(seat(b));
     if (bySeat != 0) {
       return bySeat;
     }
     return a.compareTo(b);
   });
-  return selected;
 }
 
-bool _sharesScore(MatchSnapshot snapshot, List<String> ids) {
-  final seen = <int>{};
-  for (final id in ids) {
-    final score = snapshot.scores[id] ?? 0;
-    if (!seen.add(score)) {
-      return true;
-    }
-  }
-  return false;
+/// Up to [limit] players for the Bubble round-win list.
+///
+/// Highest score first; tied scores keep this round's turn order. Turn order
+/// also decides who keeps the last place when more than [limit] players share
+/// that score.
+List<String> topScorerIds(MatchSnapshot snapshot, {int limit = 3}) {
+  final ranked = standingPlayerIds(snapshot);
+  final count = limit < ranked.length ? limit : ranked.length;
+  return ranked.sublist(0, count);
 }
 
 String formatRemaining(Duration duration) {

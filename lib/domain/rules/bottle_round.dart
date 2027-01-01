@@ -8,6 +8,10 @@ export '../models/bottle_board.dart';
 /// which is after every player has had three turns.
 const bottleHintCycle = 4;
 
+/// Flip to true to show hint UI (Pause / rack). Domain takeHint stays for
+/// tests and saved boards; keep off while shipping.
+const kEnableHints = false;
+
 sealed class GuessCheck {
   const GuessCheck();
 }

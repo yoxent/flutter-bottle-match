@@ -64,6 +64,12 @@ class AppDependencies {
   }
 }
 
+/// Hide status and navigation bars for play. Bars can be revealed with a
+/// system gesture, then hide again (immersive sticky).
+Future<void> enableFullscreenPlay() async {
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+}
+
 /// Phones stay portrait. Tablets and browsers keep every orientation so the
 /// centered layout can use the extra width.
 Future<void> preferPortraitOnPhones() async {

@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 
 import 'colors.dart';
 
-/// Product faces. Both are Inter until a display face is chosen.
+/// Product faces.
 ///
-/// The family is the variable Inter already bundled by Forui, so the app
-/// does not ship a second copy. Weights from 400 through 900 come from that
-/// file's weight axis.
+/// Header and body use the variable Inter bundled by Forui. [display] is the
+/// bundled Baloo 2 face for primary CTAs.
 abstract final class AppFontFamily {
   static const header = 'packages/forui/Inter';
   static const body = 'packages/forui/Inter';
+  static const display = 'Baloo2';
 }
 
 abstract final class AppTypography {
@@ -67,6 +67,46 @@ abstract final class AppTypography {
     fontSize: 16,
     height: 1.2,
     fontWeight: FontWeight.w800,
+  );
+
+  /// Primary image-button label (Baloo 2 ExtraBold 32 / 40).
+  static const primaryButton = TextStyle(
+    fontFamily: AppFontFamily.display,
+    fontSize: 32,
+    height: 40 / 32,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    color: AppColors.primaryButtonLabel,
+  );
+
+  /// Gather-crew roster name (Baloo 2 Bold 18 / 24).
+  static const crewPlayerName = TextStyle(
+    fontFamily: AppFontFamily.display,
+    fontSize: 18,
+    height: 24 / 18,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    color: AppColors.cream,
+  );
+
+  /// Gather-crew roster seat label (Baloo 2 SemiBold 13 / 18).
+  static const crewPlayerSeat = TextStyle(
+    fontFamily: AppFontFamily.display,
+    fontSize: 13,
+    height: 18 / 13,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    color: AppColors.creamMuted,
+  );
+
+  /// Settings cartridge row label (Baloo 2 SemiBold 16 / 22).
+  static const settingsRow = TextStyle(
+    fontFamily: AppFontFamily.display,
+    fontSize: 16,
+    height: 22 / 16,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    color: Colors.white,
   );
 
   static const stageKicker = TextStyle(

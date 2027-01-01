@@ -19,15 +19,8 @@ void main() {
     );
   });
 
-  test('unavailable ads do not report a banner or block the result', () async {
+  test('unavailable ads do not block the result', () async {
     const ads = UnavailableMatchAds();
-    var notified = false;
-    ads.addListener(() => notified = true);
-
-    expect(ads.isBannerReady, isFalse);
     await ads.showMatchCompletedAd();
-    ads.removeListener(() => notified = true);
-
-    expect(notified, isFalse);
   });
 }

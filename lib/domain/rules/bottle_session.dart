@@ -61,7 +61,31 @@ SessionResult moveBottle(
   }
   return SessionAccepted(
     snapshot.copyWith(
-      board: board.copyWith(pending: swapped),
+      board: board.copyWith(
+        pending: swapped,
+        undoStack: [...board.undoStack, List<int>.of(board.pending)],
+      ),
+      updatedAt: at,
+    ),
+  );
+}
+
+SessionResult undoBottleMove(MatchSnapshot snapshot, {required DateTime at}) {
+  final board = snapshot.board;
+  if (board == null) {
+    return const SessionRejected('This match has no bottle board.');
+  }
+  if (snapshot.phase != MatchPhase.activeTurn) {
+    return const SessionRejected('Undo swaps during the active turn.');
+  }
+  if (board.undoStack.isEmpty) {
+    return const SessionRejected('Nothing to undo.');
+  }
+  final stack = List<List<int>>.of(board.undoStack);
+  final prior = stack.removeLast();
+  return SessionAccepted(
+    snapshot.copyWith(
+      board: board.copyWith(pending: List<int>.of(prior), undoStack: stack),
       updatedAt: at,
     ),
   );
@@ -99,6 +123,7 @@ SessionResult submitArrangement(
         ...board.guesses,
         BottleGuess(arrangement: submitted, correct: counted.correct),
       ],
+      clearUndoStack: true,
     ),
     updatedAt: at,
   );

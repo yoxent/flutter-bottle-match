@@ -37,6 +37,7 @@ app.*.symbols
 app.*.map.json
 
 # Android build outputs and machine-local files
+/android/build/
 /android/app/debug
 /android/app/profile
 /android/app/release
@@ -57,6 +58,7 @@ app.*.map.json
 
 # Local agent files
 .cursor/
+.superpowers/
 AGENTS.md
 
 # macOS

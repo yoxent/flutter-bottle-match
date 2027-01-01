@@ -78,11 +78,7 @@ class TurnClock {
     final object = JsonObject(json);
     final started = object.optionalString('runningSince');
     return TurnClock(
-      duration: enumByName(
-        TurnTimerDuration.values,
-        object.string('duration'),
-        'duration',
-      ),
+      duration: readTurnTimerDuration(object.string('duration'), 'duration'),
       remaining: Duration(milliseconds: object.integer('remainingMs')),
       runningSince: started == null ? null : DateTime.parse(started).toUtc(),
     );
